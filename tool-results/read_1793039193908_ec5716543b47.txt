@@ -1,0 +1,1000 @@
+     1→# AcademiaConnect AI – Complete Project Implementation
+     2→
+     3→
+     4→
+     5→Project requirements finalized
+     6→
+     7→MCA Final-Year Project
+     8→
+     9→
+    10→
+    11→We will build AcademiaConnect AI as a complete, deployable, multi-role platform with six AI-powered modules.
+    12→
+    13→This will be a real full-stack application, not just a frontend prototype or a collection of disconnected ML notebooks.
+    14→
+    15→Our development stack will be:
+    16→
+    17→- Frontend: React.js + Vite + Tailwind CSS
+    18→- Backend: Python + FastAPI
+    19→- Database: MySQL
+    20→- ORM: SQLAlchemy 2.0
+    21→- Authentication: JWT + role-based access control
+    22→- Machine Learning: Scikit-learn
+    23→- NLP: spaCy + Sentence Transformers
+    24→- Visualization: Recharts
+    25→- Deployment: Vercel (frontend) + Render or equivalent (backend) + managed MySQL
+    26→
+    27→# Part 1. Final project specification
+    28→
+    29→## 1. Project overview
+    30→
+    31→Project title: AcademiaConnect AI – An Intelligent Academia–Industry Collaboration Platform for Skill Mapping, Internships and Placements.
+    32→
+    33→Objective: To develop an AI-powered ecosystem that connects universities, students, industries, and placement cells to bridge the gap between academic learning and industry requirements.
+    34→
+    35→### Four independent portals
+    36→
+    37→University Portal
+    38→
+    39→Manage departments, curriculum, courses, skills and academic-industry alignment.
+    40→
+    41→Student Portal
+    42→
+    43→Manage resumes, skills, assessments, internships, applications and career roadmaps.
+    44→
+    45→Industry Portal
+    46→
+    47→Publish skill requirements, internships and jobs; discover and shortlist candidates.
+    48→
+    49→Placement Cell / Admin Portal
+    50→
+    51→Verify organizations, coordinate recruitment, manage placement drives and generate reports.
+    52→
+    53→## 2. Six AI modules
+    54→
+    55→| Module                    | Main implementation                            |
+    56→| ------------------------- | ---------------------------------------------- |
+    57→| AI Skill Mapping          | Curriculum-to-industry semantic matching       |
+    58→| Skill Gap Analysis        | Compare student competencies with target roles |
+    59→| Internship Recommendation | Rank eligible internships                      |
+    60→| Candidate Matching        | Match candidates with company requirements     |
+    61→| Industry Skill Prediction | Analyze historical demand and trends           |
+    62→| Resume Analysis           | PDF extraction, NLP and skill recognition      |
+    63→
+    64→We will also implement explainability, so recommendations can show why a student or opportunity was matched.
+    65→
+    66→## 3. System architecture
+    67→
+    68→[A Better Way to Explain Modern Architecture Using the C4 Model | by Rajesh P | Medium](https://images.openai.com/static-rsc-4/qPY7gknefSjiNd-nFgPCbvlppURNHBHFqLTEV2x0FtQPq3vmbpr9Pee3KnhSM8HeV5IWW6Q5NrexkPgq5FfPADP1sc7U8_yRvzfPX5vm-Ben4S2KaRXWLgeFAWt_64p2vxo_a8H1EcUCI60dPmUwLczHV62Arfc_tfalstOted0?purpose=inline)
+    69→
+    70→[medium.com](https://medium.com/%40rajesh.sgr/a-better-way-to-explain-modern-architecture-using-the-c4-model-4c3ec069bf80?utm_source=chatgpt.com)
+    71→
+    72→Our architecture will use a modular monolith initially. This is easier to develop, test and deploy than unnecessary microservices, while keeping the ML engine separated into its own Python modules.
+    73→
+    74→```
+    75→
+    76→                    USERS
+    77→                       |
+    78→          +------------+-------------+
+    79→          |            |             |
+    80→       Student     University     Industry
+    81→          |            |             |
+    82→          +------------+-------------+
+    83→                       |
+    84→                React Frontend
+    85→                       |
+    86→                 REST API / HTTPS
+    87→                       |
+    88→                 FastAPI Backend
+    89→                       |
+    90→       +---------------+----------------+
+    91→       |               |                |
+    92→  Authentication   Business Logic    AI Engine
+    93→       |               |                |
+    94→       +---------------+----------------+
+    95→                       |
+    96→                  SQLAlchemy
+    97→                       |
+    98→                  MySQL 8.0
+    99→                       |
+   100→       +---------------+----------------+
+   101→       |               |                |
+   102→   User Data      Academic Data     Industry Data
+   103→
+   104→```
+   105→
+   106→# Part 2. Complete folder structure
+   107→
+   108→We will use a clean architecture with separate frontend, backend, and ML engine directories.
+   109→
+   110→```
+   111→AcademiaConnect-AI/
+   112→│
+   113→├── frontend/
+   114→│   ├── public/
+   115→│   ├── src/
+   116→│   │   ├── assets/
+   117→│   │   ├── components/
+   118→│   │   │   ├── common/
+   119→│   │   │   ├── dashboard/
+   120→│   │   │   ├── layout/
+   121→│   │   │   └── charts/
+   122→│   │   │
+   123→│   │   ├── pages/
+   124→│   │   │   ├── auth/
+   125→│   │   │   ├── student/
+   126→│   │   │   ├── university/
+   127→│   │   │   ├── industry/
+   128→│   │   │   └── admin/
+   129→│   │   │
+   130→│   │   ├── services/
+   131→│   │   ├── context/
+   132→│   │   ├── hooks/
+   133→│   │   ├── routes/
+   134→│   │   ├── utils/
+   135→│   │   ├── App.jsx
+   136→│   │   └── main.jsx
+   137→│   │
+   138→│   ├── package.json
+   139→│   └── vite.config.js
+   140→│
+   141→├── backend/
+   142→│   ├── app/
+   143→│   │   ├── main.py
+   144→│   │   ├── core/
+   145→│   │   │   ├── config.py
+   146→│   │   │   └── security.py
+   147→│   │   │
+   148→│   │   ├── database/
+   149→│   │   │   ├── connection.py
+   150→│   │   │   └── base.py
+   151→│   │   │
+   152→│   │   ├── models/
+   153→│   │   ├── schemas/
+   154→│   │   ├── routers/
+   155→│   │   ├── services/
+   156→│   │   ├── dependencies/
+   157→│   │   └── utils/
+   158→│   │
+   159→│   ├── requirements.txt
+   160→│   └── .env
+   161→│
+   162→├── ml_engine/
+   163→│   ├── datasets/
+   164→│   ├── notebooks/
+   165→│   ├── preprocessing/
+   166→│   ├── skill_mapping/
+   167→│   ├── resume_analysis/
+   168→│   ├── recommendation/
+   169→│   ├── candidate_matching/
+   170→│   ├── demand_prediction/
+   171→│   ├── evaluation/
+   172→│   └── trained_models/
+   173→│
+   174→├── storage/
+   175→│   └── resumes/
+   176→│
+   177→├── database/
+   178→│   └── schema.sql
+   179→│
+   180→├── documentation/
+   181→│   ├── SRS.md
+   182→│   ├── architecture.md
+   183→│   ├── database_design.md
+   184→│   └── testing.md
+   185→│
+   186→├── .gitignore
+   187→└── README.md
+   188→```
+   189→
+   190→Why this structure?
+   191→
+   192→- `frontend`: all user interfaces.
+   193→- `backend`: authentication, APIs, business logic and database operations.
+   194→- `ml_engine`: independent AI/ML implementations and trained models.
+   195→- `database`: SQL scripts and database documentation.
+   196→- `storage`: uploaded documents, which must not be publicly accessible.
+   197→- `documentation`: MCA project documentation.
+   198→
+   199→# Part 3. Database design and MySQL schema
+   200→
+   201→This is one of the most important parts of AcademiaConnect AI. We need a database that supports four portals without duplicating information.
+   202→
+   203→## 1. Database relationship design
+   204→
+   205→\#chatgpt-mermaid-\_r_12t\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_12t\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_12t\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_12t\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_12t\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_12t\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_12t\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_12t\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_12t\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_12t\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_12t\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_12t\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_12t\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_12t\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_12t\_ p{margin:0;}#chatgpt-mermaid-\_r_12t\_ .entityBox{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_12t\_ .relationshipLabelBox{fill:rgb(48, 48, 48);opacity:0.7;background-color:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_12t\_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-\_r_12t\_ .labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-\_r_12t\_ .edgeLabel{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_12t\_ .edgeLabel .label rect{fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_12t\_ .edgeLabel .label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_12t\_ .edgeLabel .label{fill:rgb(31, 78, 148);font-size:14px;}#chatgpt-mermaid-\_r_12t\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_12t\_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-\_r_12t\_ .node rect,#chatgpt-mermaid-\_r_12t\_ .node circle,#chatgpt-mermaid-\_r_12t\_ .node ellipse,#chatgpt-mermaid-\_r_12t\_ .node polygon{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_12t\_ .relationshipLine{stroke:rgb(175, 175, 175);stroke-width:1px;fill:none;}#chatgpt-mermaid-\_r_12t\_ .marker{fill:none!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-\_r_12t\_ [data-look=neo].labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-\_r_12t\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_12t\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_12t\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_12t\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_12t\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_12t\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_12t\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_12t\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}USERSSTUDENTSINDUSTRY_USERSUNIVERSITIESDEPARTMENTSCOURSESSUBJECTSSUBJECT_SKILLSSKILLSSTUDENT_SKILLSRESUMESCOMPANIESOPPORTUNITIESOPPORTUNITY_SKILLSAPPLICATIONSASSESSMENTSRECOMMENDATIONShashascontainsenrollsofferscontainsmapsincludespossessesidentifiesuploadspublishesrequiresincludessubmitsreceivestakesreceives
+   206→
+   207→## 2. Database tables
+   208→
+   209→We will create these 19 core tables.
+   210→
+   211→| No. | Table              | Purpose                                  |
+   212→| --- | ------------------ | ---------------------------------------- |
+   213→| 1   | users              | Authentication and roles                 |
+   214→| 2   | universities       | University details                       |
+   215→| 3   | departments        | Departments                              |
+   216→| 4   | students           | Student profiles                         |
+   217→| 5   | companies          | Industry partners                        |
+   218→| 6   | industry_users     | Company recruiter profiles               |
+   219→| 7   | courses            | Academic programmes                      |
+   220→| 8   | subjects           | Curriculum subjects                      |
+   221→| 9   | skills             | Central skill repository                 |
+   222→| 10  | subject_skills     | Curriculum skill mapping                 |
+   223→| 11  | student_skills     | Student competencies                     |
+   224→| 12  | resumes            | Uploaded resumes                         |
+   225→| 13  | opportunities      | Jobs and internships                     |
+   226→| 14  | opportunity_skills | Required job skills                      |
+   227→| 15  | applications       | Applications and recruitment             |
+   228→| 16  | placements         | Confirmed placement records              |
+   229→| 17  | assessments        | Skill assessment results                 |
+   230→| 18  | recommendations    | AI-generated recommendations             |
+   231→| 19  | skill_demand       | Historical and predicted industry demand |
+   232→
+   233→## 3. Create the database
+   234→
+   235→Open MySQL Workbench and create a file named `database/schema.sql`.
+   236→
+   237→Execute this SQL script:
+   238→
+   239→```
+   240→
+   241→CREATE DATABASE IF NOT EXISTS academia_connect
+   242→CHARACTER SET utf8mb4
+   243→COLLATE utf8mb4_unicode_ci;
+   244→
+   245→USE academia_connect;
+   246→
+   247→-- 1. USERS
+   248→CREATE TABLE users (
+   249→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   250→    full_name VARCHAR(150) NOT NULL,
+   251→    email VARCHAR(150) NOT NULL UNIQUE,
+   252→    password_hash VARCHAR(255) NOT NULL,
+   253→    role ENUM(
+   254→        'student',
+   255→        'university',
+   256→        'industry',
+   257→        'admin'
+   258→    ) NOT NULL,
+   259→    is_active BOOLEAN DEFAULT TRUE,
+   260→    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+   261→);
+   262→
+   263→-- 2. UNIVERSITIES
+   264→CREATE TABLE universities (
+   265→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   266→    name VARCHAR(200) NOT NULL,
+   267→    email VARCHAR(150),
+   268→    website VARCHAR(255),
+   269→    address TEXT,
+   270→    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+   271→);
+   272→
+   273→-- 3. DEPARTMENTS
+   274→CREATE TABLE departments (
+   275→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   276→    university_id BIGINT NOT NULL,
+   277→    name VARCHAR(150) NOT NULL,
+   278→
+   279→    FOREIGN KEY (university_id)
+   280→        REFERENCES universities(id),
+   281→
+   282→    UNIQUE (university_id, name)
+   283→);
+   284→
+   285→-- 4. STUDENTS
+   286→CREATE TABLE students (
+   287→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   288→    user_id BIGINT NOT NULL UNIQUE,
+   289→    university_id BIGINT NOT NULL,
+   290→    department_id BIGINT,
+   291→    enrollment_number VARCHAR(100) UNIQUE,
+   292→    degree VARCHAR(100),
+   293→    graduation_year INT,
+   294→    cgpa DECIMAL(4,2),
+   295→    bio TEXT,
+   296→
+   297→    FOREIGN KEY (user_id) REFERENCES users(id),
+   298→    FOREIGN KEY (university_id) REFERENCES universities(id),
+   299→    FOREIGN KEY (department_id) REFERENCES departments(id)
+   300→);
+   301→
+   302→-- 5. COMPANIES
+   303→CREATE TABLE companies (
+   304→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   305→    name VARCHAR(200) NOT NULL,
+   306→    industry VARCHAR(150),
+   307→    website VARCHAR(255),
+   308→    location VARCHAR(200),
+   309→    description TEXT,
+   310→    is_verified BOOLEAN DEFAULT FALSE,
+   311→    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+   312→);
+   313→
+   314→-- 6. INDUSTRY USERS
+   315→CREATE TABLE industry_users (
+   316→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   317→    user_id BIGINT NOT NULL UNIQUE,
+   318→    company_id BIGINT NOT NULL,
+   319→    designation VARCHAR(100),
+   320→
+   321→    FOREIGN KEY (user_id) REFERENCES users(id),
+   322→    FOREIGN KEY (company_id) REFERENCES companies(id)
+   323→);
+   324→
+   325→-- 7. COURSES
+   326→CREATE TABLE courses (
+   327→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   328→    department_id BIGINT NOT NULL,
+   329→    course_name VARCHAR(200) NOT NULL,
+   330→    course_code VARCHAR(50),
+   331→    duration_years INT,
+   332→
+   333→    FOREIGN KEY (department_id)
+   334→        REFERENCES departments(id)
+   335→);
+   336→
+   337→-- 8. SUBJECTS
+   338→CREATE TABLE subjects (
+   339→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   340→    course_id BIGINT NOT NULL,
+   341→    subject_name VARCHAR(200) NOT NULL,
+   342→    subject_code VARCHAR(50),
+   343→    semester INT,
+   344→    syllabus_text LONGTEXT,
+   345→    learning_outcomes TEXT,
+   346→
+   347→    FOREIGN KEY (course_id) REFERENCES courses(id)
+   348→);
+   349→
+   350→-- 9. SKILLS
+   351→CREATE TABLE skills (
+   352→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   353→    skill_name VARCHAR(150) NOT NULL UNIQUE,
+   354→    category VARCHAR(100),
+   355→    description TEXT
+   356→);
+   357→
+   358→-- 10. SUBJECT SKILLS
+   359→CREATE TABLE subject_skills (
+   360→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   361→    subject_id BIGINT NOT NULL,
+   362→    skill_id BIGINT NOT NULL,
+   363→    coverage_level ENUM(
+   364→        'basic',
+   365→        'intermediate',
+   366→        'advanced'
+   367→    ) DEFAULT 'basic',
+   368→    mapping_score DECIMAL(5,2),
+   369→
+   370→    FOREIGN KEY (subject_id) REFERENCES subjects(id),
+   371→    FOREIGN KEY (skill_id) REFERENCES skills(id),
+   372→
+   373→    UNIQUE (subject_id, skill_id)
+   374→);
+   375→
+   376→-- 11. STUDENT SKILLS
+   377→CREATE TABLE student_skills (
+   378→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   379→    student_id BIGINT NOT NULL,
+   380→    skill_id BIGINT NOT NULL,
+   381→    proficiency ENUM(
+   382→        'beginner',
+   383→        'intermediate',
+   384→        'advanced',
+   385→        'expert'
+   386→    ) DEFAULT 'beginner',
+   387→    confidence_score DECIMAL(5,2),
+   388→    verified BOOLEAN DEFAULT FALSE,
+   389→
+   390→    FOREIGN KEY (student_id) REFERENCES students(id),
+   391→    FOREIGN KEY (skill_id) REFERENCES skills(id),
+   392→
+   393→    UNIQUE (student_id, skill_id)
+   394→);
+   395→
+   396→-- 12. RESUMES
+   397→CREATE TABLE resumes (
+   398→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   399→    student_id BIGINT NOT NULL,
+   400→    file_path VARCHAR(500) NOT NULL,
+   401→    extracted_text LONGTEXT,
+   402→    analysis_status ENUM(
+   403→        'pending',
+   404→        'processing',
+   405→        'completed',
+   406→        'failed'
+   407→    ) DEFAULT 'pending',
+   408→    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+   409→
+   410→    FOREIGN KEY (student_id) REFERENCES students(id)
+   411→);
+   412→
+   413→-- 13. OPPORTUNITIES
+   414→CREATE TABLE opportunities (
+   415→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   416→    company_id BIGINT NOT NULL,
+   417→    title VARCHAR(200) NOT NULL,
+   418→    opportunity_type ENUM(
+   419→        'internship',
+   420→        'job'
+   421→    ) NOT NULL,
+   422→    description LONGTEXT,
+   423→    location VARCHAR(200),
+   424→    work_mode ENUM(
+   425→        'onsite',
+   426→        'remote',
+   427→        'hybrid'
+   428→    ) DEFAULT 'onsite',
+   429→    minimum_cgpa DECIMAL(4,2),
+   430→    vacancies INT DEFAULT 1,
+   431→    stipend DECIMAL(12,2),
+   432→    salary_min DECIMAL(12,2),
+   433→    salary_max DECIMAL(12,2),
+   434→    application_deadline DATE,
+   435→    status ENUM(
+   436→        'draft',
+   437→        'published',
+   438→        'closed'
+   439→    ) DEFAULT 'draft',
+   440→    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+   441→
+   442→    FOREIGN KEY (company_id) REFERENCES companies(id)
+   443→);
+   444→
+   445→-- 14. OPPORTUNITY SKILLS
+   446→CREATE TABLE opportunity_skills (
+   447→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   448→    opportunity_id BIGINT NOT NULL,
+   449→    skill_id BIGINT NOT NULL,
+   450→    importance ENUM(
+   451→        'required',
+   452→        'preferred'
+   453→    ) DEFAULT 'required',
+   454→    weight DECIMAL(5,2) DEFAULT 1.00,
+   455→
+   456→    FOREIGN KEY (opportunity_id)
+   457→        REFERENCES opportunities(id),
+   458→
+   459→    FOREIGN KEY (skill_id)
+   460→        REFERENCES skills(id),
+   461→
+   462→    UNIQUE (opportunity_id, skill_id)
+   463→);
+   464→
+   465→-- 15. APPLICATIONS
+   466→CREATE TABLE applications (
+   467→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   468→    student_id BIGINT NOT NULL,
+   469→    opportunity_id BIGINT NOT NULL,
+   470→    resume_id BIGINT,
+   471→    application_status ENUM(
+   472→        'applied',
+   473→        'shortlisted',
+   474→        'interview',
+   475→        'selected',
+   476→        'rejected',
+   477→        'withdrawn'
+   478→    ) DEFAULT 'applied',
+   479→    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+   480→
+   481→    FOREIGN KEY (student_id) REFERENCES students(id),
+   482→    FOREIGN KEY (opportunity_id) REFERENCES opportunities(id),
+   483→    FOREIGN KEY (resume_id) REFERENCES resumes(id),
+   484→
+   485→    UNIQUE (student_id, opportunity_id)
+   486→);
+   487→
+   488→-- 16. PLACEMENTS
+   489→CREATE TABLE placements (
+   490→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   491→    student_id BIGINT NOT NULL,
+   492→    company_id BIGINT NOT NULL,
+   493→    opportunity_id BIGINT,
+   494→    package_amount DECIMAL(12,2),
+   495→    placement_date DATE,
+   496→
+   497→    FOREIGN KEY (student_id) REFERENCES students(id),
+   498→    FOREIGN KEY (company_id) REFERENCES companies(id),
+   499→    FOREIGN KEY (opportunity_id) REFERENCES opportunities(id)
+   500→);
+   501→
+   502→-- 17. ASSESSMENTS
+   503→CREATE TABLE assessments (
+   504→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   505→    student_id BIGINT NOT NULL,
+   506→    skill_id BIGINT NOT NULL,
+   507→    score DECIMAL(5,2),
+   508→    assessment_type VARCHAR(100),
+   509→    assessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+   510→
+   511→    FOREIGN KEY (student_id) REFERENCES students(id),
+   512→    FOREIGN KEY (skill_id) REFERENCES skills(id)
+   513→);
+   514→
+   515→-- 18. RECOMMENDATIONS
+   516→CREATE TABLE recommendations (
+   517→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   518→    student_id BIGINT NOT NULL,
+   519→    opportunity_id BIGINT NOT NULL,
+   520→    match_score DECIMAL(5,2),
+   521→    explanation JSON,
+   522→    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+   523→
+   524→    FOREIGN KEY (student_id) REFERENCES students(id),
+   525→    FOREIGN KEY (opportunity_id) REFERENCES opportunities(id),
+   526→
+   527→    UNIQUE (student_id, opportunity_id)
+   528→);
+   529→
+   530→-- 19. SKILL DEMAND
+   531→CREATE TABLE skill_demand (
+   532→    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+   533→    skill_id BIGINT NOT NULL,
+   534→    industry VARCHAR(150),
+   535→    demand_count INT DEFAULT 0,
+   536→    observation_month DATE NOT NULL,
+   537→    predicted_demand DECIMAL(12,2),
+   538→    source VARCHAR(255),
+   539→
+   540→    FOREIGN KEY (skill_id) REFERENCES skills(id),
+   541→
+   542→    UNIQUE (skill_id, industry, observation_month)
+   543→);
+   544→
+   545→-- PERFORMANCE INDEXES
+   546→CREATE INDEX idx_users_role ON users(role);
+   547→CREATE INDEX idx_students_university ON students(university_id);
+   548→CREATE INDEX idx_jobs_company ON opportunities(company_id);
+   549→CREATE INDEX idx_jobs_type_status ON opportunities(opportunity_type, status);
+   550→CREATE INDEX idx_applications_status ON applications(application_status);
+   551→CREATE INDEX idx_student_skills_student ON student_skills(student_id);
+   552→CREATE INDEX idx_skill_demand_month ON skill_demand(observation_month);
+   553→
+   554→SHOW TABLES;
+   555→
+   556→```
+   557→
+   558→Important database design decisions:
+   559→
+   560→- `users` stores login information and role.
+   561→- `students` and `industry_users` contain role-specific profiles.
+   562→- `skills` is a centralized dictionary used across all portals.
+   563→- `subject_skills` connects academic learning with industry competencies.
+   564→- `opportunities` supports both internships and jobs.
+   565→- `recommendations` stores AI results and explanations.
+   566→- `skill_demand` stores historical observations separately from predictions.
+   567→
+   568→The university portal's access will be controlled through its authorized university account and backend role checks. We will add more detailed institution-level permissions when implementing authentication.
+   569→
+   570→# Part 4. Project setup in VS Code
+   571→
+   572→We will now create the actual development environment.
+   573→
+   574→## Step 1. Create the project directories
+   575→
+   576→Open PowerShell in VS Code.
+   577→
+   578→Execute:
+   579→
+   580→```
+   581→mkdir AcademiaConnect-AI
+   582→cd AcademiaConnect-AI
+   583→
+   584→mkdir backend, frontend, ml_engine, database, documentation, storage
+   585→
+   586→mkdir backend\app
+   587→mkdir backend\app\core
+   588→mkdir backend\app\database
+   589→mkdir backend\app\models
+   590→mkdir backend\app\schemas
+   591→mkdir backend\app\routers
+   592→mkdir backend\app\services
+   593→mkdir backend\app\dependencies
+   594→
+   595→mkdir ml_engine\datasets
+   596→mkdir ml_engine\notebooks
+   597→mkdir ml_engine\skill_mapping
+   598→mkdir ml_engine\resume_analysis
+   599→mkdir ml_engine\recommendation
+   600→mkdir ml_engine\candidate_matching
+   601→mkdir ml_engine\demand_prediction
+   602→mkdir ml_engine\evaluation
+   603→mkdir ml_engine\trained_models
+   604→
+   605→mkdir storage\resumes
+   606→```
+   607→
+   608→Your initial structure is ready.
+   609→
+   610→## Step 2. Set up the Python environment
+   611→
+   612→```
+   613→cd backend
+   614→
+   615→python -m venv venv
+   616→
+   617→venv\Scripts\activate
+   618→
+   619→python -m pip install --upgrade pip
+   620→```
+   621→
+   622→Create `requirements.txt`:
+   623→
+   624→```
+   625→
+   626→fastapi
+   627→uvicorn[standard]
+   628→sqlalchemy
+   629→pymysql
+   630→pydantic
+   631→pydantic-settings
+   632→python-jose[cryptography]
+   633→passlib[bcrypt]
+   634→bcrypt
+   635→python-multipart
+   636→email-validator
+   637→python-dotenv
+   638→pandas
+   639→numpy
+   640→scikit-learn
+   641→spacy
+   642→sentence-transformers
+   643→pdfplumber
+   644→joblib
+   645→
+   646→```
+   647→
+   648→Install the packages:
+   649→
+   650→```
+   651→pip install -r requirements.txt
+   652→```
+   653→
+   654→For reproducible deployment, we will pin the tested versions in the requirements file after the first successful installation.
+   655→
+   656→## Step 3. Set up React
+   657→
+   658→Open a second VS Code terminal.
+   659→
+   660→Go to the project root:
+   661→
+   662→```
+   663→cd AcademiaConnect-AI
+   664→
+   665→npm create vite@latest frontend -- --template react
+   666→
+   667→cd frontend
+   668→
+   669→npm install
+   670→
+   671→npm install axios react-router-dom
+   672→npm install lucide-react recharts
+   673→npm install tailwindcss @tailwindcss/vite
+   674→```
+   675→
+   676→We will configure Tailwind with the current Vite plugin and build reusable components rather than writing all the dashboard pages separately.
+   677→
+   678→## Step 4. Create the environment configuration
+   679→
+   680→Create `backend/.env`:
+   681→
+   682→```
+   683→APP_NAME=AcademiaConnect AI
+   684→DEBUG=True
+   685→
+   686→DATABASE_URL=mysql+pymysql://root:YOUR_PASSWORD@localhost:3306/academia_connect
+   687→
+   688→SECRET_KEY=REPLACE_WITH_A_LONG_RANDOM_SECRET
+   689→ACCESS_TOKEN_EXPIRE_MINUTES=60
+   690→
+   691→FRONTEND_URL=http://localhost:5173
+   692→UPLOAD_DIR=../storage/resumes
+   693→```
+   694→
+   695→Replace `YOUR_PASSWORD` with your MySQL password.
+   696→
+   697→Generate a secret key using:
+   698→
+   699→```
+   700→python -c "import secrets; print(secrets.token_urlsafe(48))"
+   701→```
+   702→
+   703→Never upload `.env` to GitHub.
+   704→
+   705→Create a `.gitignore` file in the project root:
+   706→
+   707→```
+   708→
+   709→backend/venv/
+   710→backend/.env
+   711→frontend/node_modules/
+   712→frontend/dist/
+   713→__pycache__/
+   714→*.pyc
+   715→storage/resumes/*
+   716→ml_engine/trained_models/*
+   717→.ipynb_checkpoints/
+   718→.env
+   719→
+   720→```
+   721→
+   722→We will later selectively commit trained model artifacts that are needed for deployment.
+   723→
+   724→# Part 5. Backend implementation
+   725→
+   726→Now we build the foundation of the API.
+   727→
+   728→## Step 1. Application configuration
+   729→
+   730→Create:
+   731→
+   732→`backend/app/core/config.py`
+   733→
+   734→```
+   735→from pydantic_settings import BaseSettings, SettingsConfigDictclass Settings(BaseSettings):    APP_NAME: str = "AcademiaConnect AI"    DEBUG: bool = True    DATABASE_URL: str    SECRET_KEY: str    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60    FRONTEND_URL: str = "http://localhost:5173"    UPLOAD_DIR: str = "../storage/resumes"    model_config = SettingsConfigDict(        env_file=".env",        extra="ignore"    )settings = Settings()
+   736→```
+   737→
+   738→Explanation:
+   739→
+   740→- `BaseSettings` reads application configuration.
+   741→- `DATABASE_URL` provides the MySQL connection.
+   742→- `SECRET_KEY` will be used for authentication tokens.
+   743→- `FRONTEND_URL` identifies the React application.
+   744→- `UPLOAD_DIR` specifies where resumes are stored.
+   745→
+   746→## Step 2. Database connection
+   747→
+   748→Create:
+   749→
+   750→`backend/app/database/connection.py`
+   751→
+   752→```
+   753→from sqlalchemy import create_enginefrom sqlalchemy.orm import sessionmaker, DeclarativeBasefrom app.core.config import settingsengine = create_engine(    settings.DATABASE_URL,    pool_pre_ping=True,    pool_recycle=3600)SessionLocal = sessionmaker(    autocommit=False,    autoflush=False,    bind=engine)class Base(DeclarativeBase):    passdef get_db():    db = SessionLocal()    try:        yield db    finally:        db.close()
+   754→```
+   755→
+   756→Explanation:
+   757→
+   758→| Component            | Purpose                                   |
+   759→| -------------------- | ----------------------------------------- |
+   760→| `create_engine()`    | Establishes the database engine           |
+   761→| `pool_pre_ping=True` | Checks connections before using them      |
+   762→| `SessionLocal`       | Creates database sessions                 |
+   763→| `Base`               | Parent class for SQLAlchemy models        |
+   764→| `get_db()`           | Provides and closes a session per request |
+   765→
+   766→## Step 3. Application entry point
+   767→
+   768→Create:
+   769→
+   770→`backend/app/main.py`
+   771→
+   772→```
+   773→from fastapi import FastAPIfrom fastapi.middleware.cors import CORSMiddlewarefrom app.core.config import settingsapp = FastAPI(    title=settings.APP_NAME,    description="AI Powered Academia Industry Collaboration Platform",    version="1.0.0")app.add_middleware(    CORSMiddleware,    allow_origins=[settings.FRONTEND_URL],    allow_credentials=True,    allow_methods=["*"],    allow_headers=["*"])@app.get("/")def home():    return {        "message": "Welcome to AcademiaConnect AI",        "application": "AcademiaConnect AI",        "status": "Running"    }@app.get("/health")def health():
+   774→```
+   775→
+   776→## Step 4. Run the backend
+   777→
+   778→Make sure the terminal is inside `backend` and your virtual environment is activated.
+   779→
+   780→```
+   781→uvicorn app.main:app --reload
+   782→```
+   783→
+   784→Expected result
+   785→
+   786→```
+   787→INFO: Uvicorn running on http://127.0.0.1:8000
+   788→INFO: Application startup complete.
+   789→```
+   790→
+   791→Open the following addresses:
+   792→
+   793→| URL                                                                                           | Expected result               |
+   794→| --------------------------------------------------------------------------------------------- | ----------------------------- |
+   795→| [http://127.0.0.1:8000](http://127.0.0.1:8000?utm_source=chatgpt.com)                         | Welcome message               |
+   796→| [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health?utm_source=chatgpt.com)           | Healthy status                |
+   797→| [http://127.0.0.1:8000/api/v1/info](http://127.0.0.1:8000/api/v1/info?utm_source=chatgpt.com) | Project information           |
+   798→| [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs?utm_source=chatgpt.com)               | Interactive API documentation |
+   799→
+   800→At this stage, the API is running but the database has not yet been connected through an actual application query. We will verify that in the next stage.
+   801→
+   802→# Part 6. Frontend initial setup
+   803→
+   804→We will now verify the React application.
+   805→
+   806→Create or update `frontend/vite.config.js`:
+   807→
+   808→```
+   809→
+   810→import { defineConfig } from 'vite'
+   811→import react from '@vitejs/plugin-react'
+   812→import tailwindcss from '@tailwindcss/vite'
+   813→
+   814→export default defineConfig({
+   815→  plugins: [
+   816→    react(),
+   817→    tailwindcss()
+   818→  ]
+   819→})
+   820→
+   821→```
+   822→
+   823→Update `frontend/src/index.css`:
+   824→
+   825→```
+   826→@import "tailwindcss";
+   827→
+   828→* {
+   829→  box-sizing: border-box;
+   830→}
+   831→
+   832→body {
+   833→  margin: 0;
+   834→  font-family: Inter, Arial, sans-serif;
+   835→  background: #f8fafc;
+   836→}
+   837→```
+   838→
+   839→Update `frontend/src/App.jsx`:
+   840→
+   841→```
+   842→
+   843→import { useEffect, useState } from "react";
+   844→import axios from "axios";
+   845→
+   846→function App() {
+   847→
+   848→  const [status, setStatus] = useState("Connecting...");
+   849→  const [project, setProject] = useState(null);
+   850→
+   851→  useEffect(() => {
+   852→
+   853→    axios.get("http://127.0.0.1:8000/health")
+   854→      .then(response => {
+   855→        setStatus(response.data.status);
+   856→      })
+   857→      .catch(() => {
+   858→        setStatus("Backend connection failed");
+   859→      });
+   860→
+   861→    axios.get("http://127.0.0.1:8000/api/v1/info")
+   862→      .then(response => {
+   863→        setProject(response.data);
+   864→      })
+   865→      .catch(() => {
+   866→        setProject(null);
+   867→      });
+   868→
+   869→  }, []);
+   870→
+   871→  return (
+   872→    <div className="min-h-screen flex items-center justify-center p-6">
+   873→
+   874→      <div className="bg-white shadow-xl rounded-2xl p-10 max-w-xl w-full">
+   875→
+   876→        <h1 className="text-3xl font-bold text-slate-900">
+   877→          AcademiaConnect AI
+   878→        </h1>
+   879→
+   880→        <p className="text-slate-500 mt-3">
+   881→          Bridging Academia and Industry with Artificial Intelligence.
+   882→        </p>
+   883→
+   884→        <div className="mt-6 p-4 rounded-lg bg-slate-100">
+   885→
+   886→          <p className="font-semibold">
+   887→            Backend Status
+   888→          </p>
+   889→
+   890→          <p className="mt-2 text-green-600">
+   891→            {status}
+   892→          </p>
+   893→
+   894→        </div>
+   895→
+   896→        {project && (
+   897→          <div className="mt-6">
+   898→
+   899→            <h2 className="font-semibold text-lg">
+   900→              Available Portals
+   901→            </h2>
+   902→
+   903→            <ul className="list-disc ml-6 mt-3 text-slate-600">
+   904→
+   905→              {project.portals.map(portal => (
+   906→                <li key={portal}>{portal}</li>
+   907→              ))}
+   908→
+   909→            </ul>
+   910→
+   911→          </div>
+   912→        )}
+   913→
+   914→      </div>
+   915→
+   916→    </div>
+   917→  );
+   918→}
+   919→
+   920→export default App;
+   921→
+   922→```
+   923→
+   924→Run the frontend in the second terminal:
+   925→
+   926→```
+   927→npm run dev
+   928→```
+   929→
+   930→Open:
+   931→
+   932→`http://localhost:5173`
+   933→
+   934→Frontend and backend integration checkpoint
+   935→
+   936→# Part 7. Our next development stages
+   937→
+   938→Here is the implementation sequence we will follow from this point.
+   939→
+   940→| Stage | Module                 | Deliverable                           |
+   941→| ----- | ---------------------- | ------------------------------------- |
+   942→| 1     | Architecture and setup | Project foundation                    |
+   943→| 2     | Database integration   | SQLAlchemy models and CRUD            |
+   944→| 3     | Authentication         | Registration, login, JWT, RBAC        |
+   945→| 4     | Student portal         | Profile, skills, resume               |
+   946→| 5     | University portal      | Courses, subjects, curriculum         |
+   947→| 6     | Industry portal        | Companies, jobs, internships          |
+   948→| 7     | Admin portal           | Verification and placement management |
+   949→| 8     | Resume AI              | PDF parsing and skill extraction      |
+   950→| 9     | Skill mapping AI       | Curriculum-industry alignment         |
+   951→| 10    | Skill gap AI           | Student competency analysis           |
+   952→| 11    | Recommendation AI      | Internship recommendations            |
+   953→| 12    | Candidate matching     | Recruiter candidate ranking           |
+   954→| 13    | Demand prediction      | Industry skill forecasting            |
+   955→| 14    | Analytics              | Charts and reports                    |
+   956→| 15    | Deployment             | Live application                      |
+   957→| 16    | Documentation          | SRS, UML, report and viva             |
+   958→
+   959→## Important quality requirements
+   960→
+   961→We will also implement:
+   962→
+   963→- Secure password hashing and JWT validation.
+   964→- Role-based and institution/company-level access controls.
+   965→- Resume file validation and private storage.
+   966→- Input validation and duplicate prevention.
+   967→- AI recommendation explanations.
+   968→- Model evaluation and reproducible experiments.
+   969→- Database migrations using Alembic.
+   970→- API testing and deployment configuration.
+   971→
+   972→One important academic point: We will use real or properly sourced datasets and clearly distinguish actual measured results from illustrative dashboard data. We will not invent model accuracy or placement success statistics.
+   973→
+   974→# Your first implementation checkpoint
+   975→
+   976→Before we move to authentication and database models, let's verify your environment.
+   977→
+   978→Setup progress
+   979→
+   980→0/7 completed
+   981→
+   982→Created AcademiaConnect-AI folder structure
+   983→
+   984→Installed Python dependencies successfully
+   985→
+   986→Created MySQL database using schema.sql
+   987→
+   988→Configured backend/.env
+   989→
+   990→FastAPI server is running
+   991→
+   992→React frontend is running
+   993→
+   994→React displays Backend Status: healthy
+   995→
+   996→Submit progress
+   997→
+   998→Next milestone: Authentication and Role-Based Access Control (RBAC).
+   999→
+  1000→We will build one secure login system that automatically redirects users to the correct dashboard: Student, University, Industry, or Admin.

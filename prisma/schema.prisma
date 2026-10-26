@@ -1,0 +1,317 @@
+// AcademiaConnect AI – Prisma schema
+// Adapted from the MySQL spec to SQLite.
+// 19 core tables: users, universities, departments, students, companies,
+// industry_users, courses, subjects, skills, subject_skills, student_skills,
+// resumes, opportunities, opportunity_skills, applications, placements,
+// assessments, recommendations, skill_demand.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 1. USERS — authentication & roles
+model User {
+  id           String   @id @default(cuid())
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("student") // student | university | industry | admin
+  isActive     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student      Student?
+  university   University?
+  industryUser IndustryUser?
+
+  @@index([role])
+}
+
+// 2. UNIVERSITIES
+model University {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  website   String?
+  address   String?
+  userId    String?  @unique // owning university account
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  departments Department[]
+  students    Student[]
+}
+
+// 3. DEPARTMENTS
+model Department {
+  id            String   @id @default(cuid())
+  universityId  String
+  name          String
+
+  university    University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  courses       Course[]
+  students      Student[]
+
+  @@unique([universityId, name])
+}
+
+// 4. STUDENTS
+model Student {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  universityId     String
+  university       University @relation(fields: [universityId], references: [id])
+  departmentId     String?
+  department       Department? @relation(fields: [departmentId], references: [id])
+  enrollmentNumber String?  @unique
+  degree           String?
+  graduationYear   Int?
+  cgpa             Float?
+  bio              String?
+  phone            String?
+  location         String?
+  createdAt        DateTime @default(now())
+
+  skills          StudentSkill[]
+  resumes         Resume[]
+  applications    Application[]
+  assessments     Assessment[]
+  recommendations Recommendation[]
+  placements      Placement[]
+
+  @@index([universityId])
+}
+
+// 5. COMPANIES
+model Company {
+  id          String   @id @default(cuid())
+  name        String
+  industry    String?
+  website     String?
+  location    String?
+  description String?
+  isVerified  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  industryUsers IndustryUser[]
+  opportunities Opportunity[]
+  placements    Placement[]
+}
+
+// 6. INDUSTRY USERS
+model IndustryUser {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId  String
+  company    Company @relation(fields: [companyId], references: [id])
+  designation String?
+  phone      String?
+  createdAt  DateTime @default(now())
+}
+
+// 7. COURSES
+model Course {
+  id           String   @id @default(cuid())
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  courseName   String
+  courseCode   String?
+  durationYears Int?
+
+  subjects Subject[]
+}
+
+// 8. SUBJECTS
+model Subject {
+  id              String   @id @default(cuid())
+  courseId        String
+  course          Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  subjectName     String
+  subjectCode     String?
+  semester        Int?
+  syllabusText    String?
+  learningOutcomes String?
+
+  subjectSkills SubjectSkill[]
+}
+
+// 9. SKILLS — central skill repository
+model Skill {
+  id          String   @id @default(cuid())
+  skillName   String   @unique
+  category    String?
+  description String?
+
+  subjectSkills    SubjectSkill[]
+  studentSkills    StudentSkill[]
+  opportunitySkills OpportunitySkill[]
+  assessments      Assessment[]
+  skillDemand      SkillDemand[]
+}
+
+// 10. SUBJECT SKILLS — curriculum → skill mapping
+model SubjectSkill {
+  id            String   @id @default(cuid())
+  subjectId     String
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  skillId       String
+  skill         Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  coverageLevel String   @default("basic") // basic | intermediate | advanced
+  mappingScore  Float?
+
+  @@unique([subjectId, skillId])
+}
+
+// 11. STUDENT SKILLS — student competencies
+model StudentSkill {
+  id              String   @id @default(cuid())
+  studentId       String
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  skillId         String
+  skill           Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  proficiency     String   @default("beginner") // beginner | intermediate | advanced | expert
+  confidenceScore Float?
+  verified        Boolean  @default(false)
+  source          String   @default("manual") // manual | resume | assessment
+
+  @@unique([studentId, skillId])
+  @@index([studentId])
+}
+
+// 12. RESUMES
+model Resume {
+  id             String   @id @default(cuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fileName       String
+  fileType       String   @default("text/plain")
+  fileSize       Int      @default(0)
+  extractedText  String?
+  analysisStatus String   @default("pending") // pending | processing | completed | failed
+  analysisResult String?  // JSON: skills, summary, etc.
+  uploadedAt     DateTime @default(now())
+
+  applications Application[]
+}
+
+// 13. OPPORTUNITIES — jobs & internships
+model Opportunity {
+  id               String   @id @default(cuid())
+  companyId        String
+  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title            String
+  opportunityType  String   @default("internship") // internship | job
+  description      String?
+  location         String?
+  workMode         String   @default("onsite") // onsite | remote | hybrid
+  minimumCgpa      Float?
+  vacancies        Int      @default(1)
+  stipend          Float?
+  salaryMin        Float?
+  salaryMax        Float?
+  applicationDeadline String?
+  status           String   @default("draft") // draft | published | closed
+  createdAt        DateTime @default(now())
+
+  opportunitySkills OpportunitySkill[]
+  applications       Application[]
+  recommendations    Recommendation[]
+  placements         Placement[]
+
+  @@index([companyId])
+  @@index([opportunityType, status])
+}
+
+// 14. OPPORTUNITY SKILLS
+model OpportunitySkill {
+  id            String   @id @default(cuid())
+  opportunityId String
+  opportunity    Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  skillId       String
+  skill         Skill     @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  importance    String   @default("required") // required | preferred
+  weight        Float    @default(1.0)
+
+  @@unique([opportunityId, skillId])
+}
+
+// 15. APPLICATIONS
+model Application {
+  id               String   @id @default(cuid())
+  studentId        String
+  student          Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  opportunityId    String
+  opportunity      Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  resumeId         String?
+  resume           Resume?  @relation(fields: [resumeId], references: [id])
+  applicationStatus String   @default("applied") // applied | shortlisted | interview | selected | rejected | withdrawn
+  coverNote        String?
+  matchScore       Float?
+  matchExplanation String?
+  appliedAt        DateTime @default(now())
+
+  @@unique([studentId, opportunityId])
+  @@index([applicationStatus])
+}
+
+// 16. PLACEMENTS
+model Placement {
+  id            String   @id @default(cuid())
+  studentId     String
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id])
+  opportunityId String?
+  opportunity    Opportunity? @relation(fields: [opportunityId], references: [id])
+  packageAmount Float?
+  placementDate String?
+  createdAt     DateTime @default(now())
+}
+
+// 17. ASSESSMENTS
+model Assessment {
+  id              String   @id @default(cuid())
+  studentId       String
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  skillId         String
+  skill           Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  score           Float?
+  assessmentType  String?  // quiz | project | interview
+  assessedAt      DateTime @default(now())
+}
+
+// 18. RECOMMENDATIONS
+model Recommendation {
+  id            String   @id @default(cuid())
+  studentId     String
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity    Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  matchScore    Float?
+  explanation   String? // JSON string
+  generatedAt   DateTime @default(now())
+
+  @@unique([studentId, opportunityId])
+}
+
+// 19. SKILL DEMAND
+model SkillDemand {
+  id               String   @id @default(cuid())
+  skillId          String
+  skill            Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  industry         String?
+  demandCount      Int      @default(0)
+  observationMonth String   // YYYY-MM
+  predictedDemand  Float?
+  source           String?
+
+  @@unique([skillId, industry, observationMonth])
+  @@index([observationMonth])
+}
