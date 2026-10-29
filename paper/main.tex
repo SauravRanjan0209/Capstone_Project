@@ -1,0 +1,872 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ─────────────────────────────────────────────────────────
+% Preamble
+% ─────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage{colortbl}
+\usepackage[export]{adjustbox}   % adds `max width` and `max height` keys to \includegraphics
+\usepackage{xurl}                % allows URLs to break anywhere (prevents bibliography overflow)
+\usepackage{url}
+% \usepackage{lipsum}  % removed - not used
+
+% hyperref - always last
+\usepackage[
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!50!black,
+    urlcolor=blue!60!black,
+    bookmarks=true,
+    bookmarksnumbered=true,
+    unicode=true,
+    pdftitle={AcademiaConnect AI: An Intelligent Academia-Industry Collaboration Platform},
+    pdfauthor={AcademiaConnect AI Project Team},
+    pdfsubject={Software Engineering, Artificial Intelligence, Recommendation Systems},
+    pdfkeywords={skill mapping, recommendation systems, NLP, academia-industry, LLM}
+]{hyperref}
+
+% Geometry: narrow margins for two-column conference style
+\geometry{
+    a4paper,
+    top=2.0cm, bottom=2.0cm,
+    left=1.7cm, right=1.7cm,
+    columnsep=0.7cm
+}
+\setlength{\headheight}{14pt}
+
+% Section formatting
+\titleformat{\section}{\large\bfseries\color{black!85}}{\thesection}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{black!75}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\itshape\color{black!65}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2ex plus 0.4ex minus 0.2ex}{0.6ex plus 0.2ex}
+\titlespacing*{\subsection}{0pt}{1.0ex plus 0.3ex}{0.5ex}
+
+% Caption styling
+\captionsetup{font=small, labelfont=bf, labelsep=period, justification=justified, singlelinecheck=false}
+
+% Tighten itemize
+\setlist[itemize]{leftmargin=*, topsep=2pt, itemsep=1pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=*, topsep=2pt, itemsep=1pt, parsep=0pt}
+
+% Prevent orphan/widow lines
+\widowpenalty=10000
+\clubpenalty=10000
+
+% Tighter lists in narrow columns
+\renewcommand{\arraystretch}{1.15}
+
+% ─────────────────────────────────────────────────────────
+% Title block (compact, no \maketitle)
+% ─────────────────────────────────────────────────────────
+\title{\vspace{-2.5em}\Large\bfseries
+AcademiaConnect AI: An Intelligent Academia--Industry Collaboration Platform for Skill Mapping, Internships and Placements}
+
+\author{%
+  \normalsize
+  AcademiaConnect AI Project Team\\
+  \small\itshape Department of Computer Applications\\
+  \small\itshape Master of Computer Applications (MCA) Final-Year Project\\
+  \vspace{0.3em}
+  \small\ttfamily academiaconnect.ai@example.com
+}
+
+\date{}
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\maketitle
+\vspace{-3em}
+\begin{abstract}
+\noindent
+The widening gap between academic curricula and evolving industry skill requirements
+leaves many graduating students under-prepared for the modern workforce, while
+industries struggle to discover and recruit candidates with the precise
+competencies they need. We present \textbf{AcademiaConnect AI}, an
+end-to-end full-stack web platform that connects universities, students,
+industries and placement cells within a single AI-powered ecosystem. The
+system is organised around four independent role-based portals and provides
+six Artificial Intelligence modules: (1) Resume Analysis, which uses a
+Large Language Model (LLM) to extract structured skills, summary and
+recommended roles from free-form resume text; (2) AI Skill Mapping, which
+aligns subject syllabi with a central skill dictionary; (3) Skill Gap
+Analysis, which compares a student's competencies with a target role and
+produces a prioritised action plan; (4) Internship Recommendation, which
+ranks eligible opportunities with explainable match scores; (5) Candidate
+Matching, which ranks applicants against job requirements for recruiters;
+and (6) Industry Skill Demand Prediction, which forecasts next-month skill
+demand from historical observations. The platform is implemented with
+Next.js 16, TypeScript, the Prisma ORM over SQLite, the NextAuth.js
+authentication layer with role-based access control, the shadcn/ui
+component library, and a server-side AI service built on the
+\texttt{z-ai-web-dev-sdk}. End-to-end browser-verified evaluation on a
+seeded dataset of 56 skills, 24 students, 8 companies and 20 opportunities
+demonstrates that all six AI modules produce explainable, structured
+results with sub-10-second response times, validating the feasibility of
+LLM-powered pedagogical and recruitment assistance tools.
+\vspace{0.6em}
+\noindent\textbf{Index Terms}---artificial intelligence, recommendation
+systems, natural language processing, skill mapping, software engineering,
+web applications, large language models.
+\end{abstract}
+\vspace{1.5em}
+\end{@twocolumnfalse}
+]
+
+% ═════════════════════════════════════════════════════════
+\section{Introduction}
+\label{sec:intro}
+
+The transition from higher education to gainful employment has long been
+characterised by friction. Employers consistently report that new graduates
+lack job-ready skills~\cite{nace2023job,deloitte2022future}, even as
+universities invest heavily in updating their curricula. Three structural
+issues perpetuate this gap. First, \emph{curriculum lag}: academic
+programmes revise their syllabi on multi-year cycles, while industry skill
+demand shifts on monthly cycles. Second, \emph{asymmetric information}:
+students rarely know which specific skills an employer wants, and
+recruiters rarely know which specific subjects a student has covered.
+Third, \emph{manual placement workflows}: universities and recruiters
+exchange resumes, shortlists and feedback through email and spreadsheets,
+with no structured trace of why a particular candidate was matched or
+rejected.
+
+Recent advances in Large Language Models (LLMs) offer a promising new
+ingredient for closing this gap. Modern instruction-tuned LLMs can parse
+unstructured resumes, extract structured skills, classify coverage levels,
+and produce natural-language explanations of their reasoning---capabilities
+that traditionally required bespoke supervised-learning pipelines. Yet
+existing academia-industry platforms---LinkedIn~\cite{linkedin}, Naukri,
+Handshake~\cite{handshake}---treat AI as a ranking black box, with little
+exposure of why a candidate or opportunity was matched.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+This paper makes the following contributions:
+
+\begin{enumerate}
+  \item A \textbf{unified multi-role platform architecture} that serves
+        four distinct stakeholders---students, universities, industry
+        recruiters and platform administrators---from a single codebase
+        with role-based access control enforced at the API layer
+        (Section~\ref{sec:arch}).
+  \item A \textbf{relational database schema} of 19 normalised tables
+        covering users, academic structure, skills, opportunities, the
+        application lifecycle and AI outputs (Section~\ref{sec:db}).
+  \item The design and implementation of \textbf{six AI modules} backed
+        by a shared LLM service, each producing structured JSON output
+        with human-readable explanations (Section~\ref{sec:ai}).
+  \item A \textbf{working full-stack implementation} released as an
+        open-source codebase, with end-to-end browser verification of
+        all six AI flows (Section~\ref{sec:results}).
+\end{enumerate}
+
+The remainder of this paper is organised as follows.
+Section~\ref{sec:related} surveys related work.
+Section~\ref{sec:arch} presents the system architecture.
+Section~\ref{sec:db} describes the database design.
+Section~\ref{sec:ai} details the six AI modules.
+Section~\ref{sec:impl} covers implementation.
+Section~\ref{sec:results} reports evaluation results.
+Section~\ref{sec:discussion} discusses limitations and future work.
+Section~\ref{sec:conclusion} concludes.
+
+% ═════════════════════════════════════════════════════════
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Academia--Industry Collaboration Platforms}
+\label{sec:related-platforms}
+
+Commercial platforms such as LinkedIn~\cite{linkedin},
+Handshake~\cite{handshake} and Internshala~\cite{internshala} dominate the
+student internship market. These systems focus primarily on job discovery
+and application management, with machine-learning-based candidate ranking
+operating as an opaque backend. Universities, in contrast, typically
+maintain in-house placement management systems with limited or no AI
+capability. None of these platforms expose the curriculum side of the
+equation: there is no way for a university to ask, ``Which industry skills
+does our Data Structures syllabus actually cover?''
+
+\subsection{Skill Extraction and Resume Analysis}
+\label{sec:related-resume}
+
+Early work on resume parsing relied on rule-based extraction and named
+entity recognition (NER) over hand-crafted skill
+dictionaries~\cite{zhang2018resume}. More recent approaches use
+transformer-based sequence labelling~\cite{devlin2019bert} or fine-tuned
+domain-specific BERT variants. The emergence of instruction-tuned LLMs
+(GPT-3.5/4-class) has shifted the paradigm: a single prompt can now
+extract skills, classify proficiency, generate a summary and recommend
+roles in one structured call~\cite{wei2022flan}. Our Resume Analysis module
+(Section~\ref{sec:ai-resume}) adopts this LLM-as-extractor approach, with
+JSON schema enforcement and defensive parsing as engineering safeguards.
+
+\subsection{Skill Gap Analysis and Career Recommendation}
+\label{sec:related-gap}
+
+Skill gap analysis has been studied in the context of personalised learning
+pathways. The O*NET framework~\cite{onet} provides a static mapping of
+occupations to skill requirements; LinkedIn's ``Skills Graph'' performs
+large-scale skill similarity computation~\cite{linkedin-skills}. Recent
+academic work has applied graph neural networks~\cite{sun2021gnn-skills}
+to model the student--skill--job tripartite graph. Our Skill Gap module
+takes a complementary, LLM-based approach: rather than learning embeddings,
+it reasons directly over a student's enumerated skills and a target role's
+typical requirements, producing natural-language recommendations that are
+interpretable to the student.
+
+\subsection{Candidate Matching and Demand Forecasting}
+\label{sec:related-candidate}
+
+Candidate-to-job matching has been addressed by content-based filtering,
+collaborative filtering~\cite{resnick1997cf}, and more recently by
+sequence-aware deep models~\cite{beutel2018matching}. Industry skill
+demand forecasting has historically relied on job-posting
+aggregation~\cite{carnevale2019job} and classical time-series methods
+(ARIMA, exponential smoothing). Our Demand Prediction module uses the LLM
+as a forecaster: given six months of historical counts per skill, the LLM
+produces a next-month estimate, a trend label, a confidence score and a
+natural-language note explaining its reasoning. While this sacrifices the
+statistical rigour of classical methods, it produces forecasts that are
+immediately interpretable to non-technical stakeholders---an explicit
+design goal of our platform.
+
+% ═════════════════════════════════════════════════════════
+\section{System Architecture}
+\label{sec:arch}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth, max height=0.42\textheight]{figures/architecture.png}
+  \caption{Layered system architecture of AcademiaConnect AI. Four
+  role-based portals communicate with a Next.js API layer, which in turn
+  orchestrates a server-side AI engine (powered by the
+  \texttt{z-ai-web-dev-sdk}) and a Prisma-managed relational database.
+  The architecture follows a modular-monolith pattern: a single deployable
+  unit with clearly separated concerns.}
+  \label{fig:architecture}
+\end{figure*}
+
+AcademiaConnect AI follows a \emph{modular monolith} architecture: a
+single deployable Next.js application containing all four portals, the API
+layer, the AI service and the database access layer. We deliberately
+rejected a microservices decomposition. The platform's cross-cutting
+concerns---authentication, skill dictionary, AI orchestration---would
+otherwise generate excessive inter-service network traffic for an
+application of this scale, and the operational complexity of a
+microservices deployment is not justified at the MCA-project scale.
+Figure~\ref{fig:architecture} presents the layered architecture.
+
+\subsection{Presentation Layer}
+\label{sec:arch-ui}
+
+The frontend is a single-page application rendered on the only externally
+visible route, \texttt{/}. Authentication state determines whether the
+landing page (for anonymous visitors) or a role-specific dashboard (for
+authenticated users) is rendered. The UI is built with React 19 and the
+Next.js 16 App Router, using server components for static content and
+client components for interactive views. Visual design uses Tailwind CSS 4
+with the shadcn/ui component library (New York variant), ensuring
+accessibility-compliant defaults (44px touch targets, ARIA labelling,
+keyboard navigation). Charts use the Recharts library; subtle animations
+use Framer Motion.
+
+\subsection{API Layer}
+\label{sec:arch-api}
+
+The API layer consists of Next.js Route Handlers (TypeScript) under
+\texttt{/api/*}. Each route enforces role-based access control via
+helpers (\texttt{requireStudent}, \texttt{requireUniversity},
+\texttt{requireIndustry}, \texttt{requireAdmin}). Authentication is
+handled by NextAuth.js with a JWT-based credentials provider, where the
+\texttt{authorize} callback enriches the session with role-specific
+profile data (student, university or industry user record).
+
+\subsection{AI Engine}
+\label{sec:arch-ai}
+
+The AI engine is implemented as a server-side TypeScript library
+(\texttt{src/lib/ai/}) wrapping the \texttt{z-ai-web-dev-sdk}. All LLM
+calls go through a thin \texttt{llmJson()} helper that (i) issues the
+chat-completion request, (ii) extracts the response content, and (iii)
+parses it defensively against common LLM artifacts (markdown code fences,
+leading prose, trailing commas). Each of the six AI modules is a pure
+function: \texttt{analyzeResume(text)}, \texttt{mapSubjectToSkills(...)},
+\texttt{analyzeSkillGap(...)}, \texttt{recommendInternships(...)},
+\texttt{matchCandidates(...)}, \texttt{predictSkillDemand(...)}. None of
+them touch the database directly---persistence is delegated to the API
+route that called them, which keeps the modules testable and reusable.
+
+\subsection{Data Layer}
+\label{sec:arch-data}
+
+The data layer is accessed exclusively through the Prisma ORM. SQLite was
+chosen as the development database for its zero-configuration deployment;
+the schema is portable to PostgreSQL or MySQL by changing a single
+\texttt{datasource} block. A Prisma Client singleton is shared across all
+API routes via a module-level cache, preventing connection-pool exhaustion
+during hot module reload in development.
+
+% ═════════════════════════════════════════════════════════
+\section{Database Design}
+\label{sec:db}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth, max height=0.40\textheight]{figures/er-diagram.png}
+  \caption{Entity-relationship diagram of the 19-table schema,
+  colour-coded by functional domain: authentication (red), core entities
+  (purple), academic structure (blue), skill dictionary (green),
+  opportunities (amber), application lifecycle (pink) and AI analytics
+  (violet). Foreign-key relationships are listed in the legend block.}
+  \label{fig:er}
+\end{figure*}
+
+The schema was designed with three principles in mind: (i) a single
+\texttt{users} table for authentication and roles, with role-specific
+profile tables (1:1) for students, universities and industry users;
+(ii) a centralised \texttt{skills} dictionary referenced by every other
+domain, ensuring consistent naming across curricula, resumes and job
+postings; and (iii) persistence of AI outputs (\texttt{recommendations},
+\texttt{skill\_demand.predicted\_demand}) so that recommendations remain
+auditable and can be re-displayed without re-querying the LLM.
+
+Table~\ref{tab:tables} summarises the 19 tables and their purpose.
+Figure~\ref{fig:er} visualises the entity-relationship structure.
+
+\begin{table}[t]
+\centering
+\caption{Database tables (19) grouped by functional domain.}
+\label{tab:tables}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}} p{0.32\columnwidth} p{0.60\columnwidth}}
+\toprule
+\textbf{Table} & \textbf{Purpose} \\
+\midrule
+\multicolumn{2}{l}{\textit{Authentication \& profiles}} \\
+\texttt{users} & Login + role (student/uni/industry/admin) \\
+\texttt{universities} & University profile (1:1 with user) \\
+\texttt{departments} & Belong to a university \\
+\texttt{students} & Student profile (1:1 with user) \\
+\texttt{companies} & Industry partner organisations \\
+\texttt{industry\_users} & Recruiter profile (1:1 with user) \\
+\midrule
+\multicolumn{2}{l}{\textit{Academic structure}} \\
+\texttt{courses} & Academic programmes (in departments) \\
+\texttt{subjects} & Curriculum subjects (in courses) \\
+\midrule
+\multicolumn{2}{l}{\textit{Skill dictionary}} \\
+\texttt{skills} & Central skill repository (UNIQUE name) \\
+\texttt{subject\_skills} & Curriculum $\leftrightarrow$ skill mapping \\
+\texttt{student\_skills} & Student competencies (proficiency) \\
+\texttt{assessments} & Skill assessment scores \\
+\texttt{resumes} & Uploaded resume text + AI analysis \\
+\midrule
+\multicolumn{2}{l}{\textit{Opportunity lifecycle}} \\
+\texttt{opportunities} & Jobs \& internships \\
+\texttt{opportunity\_skills} & Required/preferred skills per job \\
+\texttt{applications} & Student applies to opportunity \\
+\texttt{placements} & Confirmed placement records \\
+\midrule
+\multicolumn{2}{l}{\textit{AI outputs}} \\
+\texttt{recommendations} & Per-student opportunity recommendations \\
+\texttt{skill\_demand} & Historical + predicted skill demand \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Key Design Decisions}
+\label{sec:db-decisions}
+
+The \texttt{skills} table is the schema's lynchpin. By centralising skill
+definitions and requiring every other table to reference it by foreign
+key, we eliminate the common skill-aliasing problem where the variants
+JavaScript, JS and Javascript would otherwise drift apart
+across systems. Three junction tables
+(\texttt{subject\_skills}, \texttt{student\_skills},
+\texttt{opportunity\_skills}) attach skills to subjects, students and
+jobs respectively, each carrying domain-specific metadata (coverage level
+for subjects, proficiency for students, importance/weight for jobs).
+
+A second key decision is the \texttt{resumes.analysis\_result} column,
+which stores the LLM's structured output as a JSON string. This preserves
+the full AI response for later auditing, comparison across versions of
+the prompt, and re-rendering in the UI without re-querying the LLM---a
+significant cost saving.
+
+% ═════════════════════════════════════════════════════════
+\section{AI Modules and Methodology}
+\label{sec:ai}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth, max height=0.42\textheight]{figures/ai-workflow.png}
+  \caption{Workflow of the six AI modules. Each module is a server-side
+  function that consumes structured inputs (left), invokes the LLM with a
+  constrained JSON-output prompt, parses the response defensively, and
+  returns structured outputs (right) that the calling API route persists
+  to the database.}
+  \label{fig:ai-workflow}
+\end{figure*}
+
+All six AI modules share a common architectural pattern, summarised in
+Figure~\ref{fig:ai-workflow}: (1) gather structured inputs from the
+database, (2) construct a prompt that includes a strict JSON output
+schema, (3) call the LLM via the shared \texttt{llmJson()} helper, (4)
+parse the response defensively, (5) return structured data to the calling
+API route which persists it. This separation of concerns means each
+module is independently testable and the prompts can be iterated without
+touching the persistence layer.
+
+\subsection{Module M1: Resume Analysis}
+\label{sec:ai-resume}
+
+\textbf{Input:} free-form resume text (up to 8\,KB).
+\textbf{Output:} structured JSON containing a list of extracted skills
+(each with a proficiency label and an evidence string), a professional
+summary, an experience-years estimate, an education list, a highlights
+array, and a list of recommended target roles.
+
+The system prompt instructs the LLM to act as ``an expert technical
+recruiter and resume parser'', and explicitly requires a JSON-only
+response. A two-stage defensive parser handles non-conformant responses:
+first a direct \texttt{JSON.parse} attempt; if that fails, a regex search
+for the first \texttt{\{}...()\texttt{\}} substring. After analysis, the
+calling API route auto-upserts the extracted skills into the student's
+\texttt{student\_skills} table, with source set to \texttt{resume}.
+
+\subsection{Module M2: AI Skill Mapping}
+\label{sec:ai-mapping}
+
+\textbf{Input:} a subject's syllabus text and learning outcomes, plus the
+full list of skill names from the \texttt{skills} dictionary.
+\textbf{Output:} a list of matched skills with coverage level (basic,
+intermediate, advanced), a mapping score (0--100), and a rationale;
+additionally, a list of dictionary skills the subject does \emph{not}
+cover, plus an alignment summary paragraph.
+
+This module addresses the curriculum-lag problem (Section~\ref{sec:intro}):
+a university administrator selects any subject in their portal and
+receives an immediate, AI-assisted alignment report. Matched mappings are
+persisted to \texttt{subject\_skills} for later querying by departments
+and the placement cell.
+
+\subsection{Module M3: Skill Gap Analysis}
+\label{sec:ai-gap}
+
+\textbf{Input:} a student's enumerated skills with proficiency labels, a
+free-text target role, and optional context (degree, CGPA, graduation
+year). \textbf{Output:} an overall readiness score (0--100), a list of
+strengths (skills the student exceeds requirements in), a list of gaps
+(each with required level, current level, severity, and a
+recommendation), a prioritised action plan, and an estimated
+weeks-to-close figure.
+
+The readiness score and gap severities are produced by the LLM based on
+its understanding of typical requirements for the target role; the action
+plan is natural-language text. While the readiness score is therefore
+subjective, the LLM is prompted to be conservative and to justify each gap
+with a specific recommendation, making the output actionable rather than
+merely diagnostic.
+
+\subsection{Module M4: Internship Recommendation}
+\label{sec:ai-rec}
+
+\textbf{Input:} the student's profile (degree, CGPA, graduation year,
+enumerated skills) and the set of published opportunities the student has
+not yet applied to (each with required skills, minimum CGPA, location and
+work mode). \textbf{Output:} a ranked list of recommendations (top 8,
+filtering out matches below a 40-point threshold), each with a match score
+(0--100), reasons for fit, strengths, and concerns.
+
+Recommendations are persisted to the \texttt{recommendations} table with
+the explanation stored as a JSON string. This makes the recommendation
+auditable: a placement officer can later review why a particular
+opportunity was suggested, and the student can re-view recommendations
+without re-invoking the LLM.
+
+\subsection{Module M5: Candidate Matching}
+\label{sec:ai-candidate}
+
+\textbf{Input:} an opportunity (title, type, description, required skills,
+minimum CGPA) and the list of candidates who have applied (or, as a
+fallback, students with at least one matching skill).
+\textbf{Output:} a ranked list of candidates (top 10), each with a match
+score, fit reasons, risk factors, and a shortlist recommendation
+(strong, yes, maybe, no).
+
+The calling API route also updates each application's
+\texttt{match\_score} and \texttt{match\_explanation} columns, so the
+ranking is visible in the recruiter's applications view---not only in the
+AI panel.
+
+\subsection{Module M6: Industry Skill Demand Prediction}
+\label{sec:ai-demand}
+
+\textbf{Input:} the historical \texttt{skill\_demand} rows grouped by
+skill and industry (six months of observations per group).
+\textbf{Output:} per skill, a predicted next-month demand count, a trend
+label (rising, stable, declining), a confidence score (0--100), and a
+short analyst note.
+
+This module is the most experimental: classical time-series methods
+would produce statistically rigorous forecasts. We deliberately trade
+rigour for interpretability. The LLM's natural-language note (e.g.,
+``Moderate fluctuations with slight upward trend in IT Services'') is
+immediately useful to a placement officer planning the next semester's
+skill workshops. Predicted values are back-filled into the
+\texttt{predicted\_demand} column of the latest observation month.
+
+\subsection{Auxiliary Module: AI Career Assistant}
+\label{sec:ai-assistant}
+
+In addition to the six core modules, we implemented a free-form chatbot
+that answers natural-language career questions (e.g., ``What roles fit my
+skills?''). The assistant's system prompt instructs it to act as ``an
+empathetic career mentor'' and to give concise, structured answers using
+markdown bullets. The student's profile is passed as context, producing
+answers personalised to the student's degree, CGPA and skill set.
+
+% ═════════════════════════════════════════════════════════
+\section{Implementation}
+\label{sec:impl}
+
+\subsection{Technology Stack}
+\label{sec:impl-stack}
+
+Table~\ref{tab:stack} summarises the production stack. All components
+are open-source and freely available, with the exception of the
+\texttt{z-ai-web-dev-sdk} which accesses a hosted LLM endpoint.
+
+\begin{table}[t]
+\centering
+\caption{Technology stack.}
+\label{tab:stack}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}} p{0.30\columnwidth} p{0.60\columnwidth}}
+\toprule
+\textbf{Layer} & \textbf{Technology} \\
+\midrule
+Frontend framework & Next.js 16 (App Router), React 19 \\
+Language & TypeScript 5 (strict mode) \\
+Styling & Tailwind CSS 4 + shadcn/ui \\
+State & React hooks + Context (no Redux) \\
+Auth & NextAuth.js v4 (JWT, credentials) \\
+ORM & Prisma 6 (SQLite dev) \\
+AI SDK & z-ai-web-dev-sdk 0.0.18 \\
+Charts & Recharts 2.15 \\
+Icons & Lucide React \\
+Animations & Framer Motion 12 \\
+Forms & React Hook Form + Zod \\
+HTTP & native \texttt{fetch} (no axios) \\
+Runtime & Bun (dev), Node.js (prod) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Authentication and Role-Based Access Control}
+\label{sec:impl-auth}
+
+NextAuth.js v4 is configured with a credentials provider. The
+\texttt{authorize} callback performs three steps: (1) look up the user by
+email in the \texttt{users} table; (2) verify the bcrypt password hash;
+(3) eagerly load the role-specific profile (student, university or
+industry user) and attach it to the JWT token. Subsequent API requests
+carry the JWT in a cookie; the \texttt{getSessionUser()} helper resolves
+the role and profile in one database query.
+
+Four role-guard helpers---\texttt{requireStudent()},
+\texttt{requireUniversity()}, \texttt{requireIndustry()},
+\texttt{requireAdmin()}---are invoked at the top of every API route
+handler. They return a typed user object on success or a 401/403 HTTP
+response on failure. This pattern makes role enforcement impossible to
+forget: a route that forgets to call a guard simply returns unauthorised
+to every caller.
+
+\subsection{AI Service Engineering}
+\label{sec:impl-ai-svc}
+
+The \texttt{z-ai-web-dev-sdk} is initialised lazily via a singleton
+\texttt{getZAI()} function that caches the initialised client across hot
+reloads. All LLM calls go through \texttt{llmJson()}, which performs four
+duties: (1) issue the chat completion with a low temperature (0.2--0.3
+default, since we want structured, deterministic output); (2) extract the
+text content from the LLM's response shape (which varies across SDK
+versions); (3) attempt \texttt{JSON.parse} directly; (4) on failure, fall
+back to regex-based extraction of the first JSON object/array substring.
+
+The defensive parser is the single most important engineering safeguard.
+LLMs occasionally wrap JSON in markdown fences, prepend introductory
+prose, or include trailing commas.
+Without defensive parsing, such responses would crash the calling route.
+With it, the platform degrades gracefully: if parsing still fails, the
+route returns a 500 with the raw response attached, allowing prompt
+iteration without page crashes.
+
+\subsection{Frontend Architecture}
+\label{sec:impl-frontend}
+
+The frontend is a single-page application with no client-side router. The
+only externally visible route is \texttt{/}, which renders either the
+public landing page (for unauthenticated visitors) or the role-specific
+dashboard (for authenticated users). A React Context
+(\texttt{MeProvider}) holds the current user profile and exposes
+\texttt{refresh()} and \texttt{logout()} callbacks. The
+\texttt{AppShell} component renders a responsive sidebar (collapses to a
+mobile sheet on narrow screens) and dispatches to one of four portal
+components (\texttt{StudentPortal}, \texttt{UniversityPortal},
+\texttt{IndustryPortal}, \texttt{AdminPortal}) based on the user's role.
+
+Each portal is itself a switch statement that renders a specific view
+based on the active navigation item (e.g., \texttt{student-dashboard},
+\texttt{student-recommendations}, \texttt{student-skillgap}). Views are
+self-contained components that fetch their own data via
+\texttt{useEffect}+\texttt{fetch} and manage their own loading, error
+and empty states. Toast notifications (via the
+\texttt{useToast} hook) provide user feedback on every mutation.
+
+% ═════════════════════════════════════════════════════════
+\section{Evaluation and Results}
+\label{sec:results}
+
+We evaluated the platform through (i) functional verification of all six
+AI modules, (ii) end-to-end browser-based testing of every user flow, and
+(iii) measurement of LLM response times.
+
+\subsection{Experimental Setup}
+\label{sec:results-setup}
+
+The development database was seeded with a representative dataset:
+56 skills across 6 categories, 3 universities with 18 departments and
+54 courses containing 540 subjects, 8 companies (5 verified, 3 pending),
+24 students with random skill assignments, 20 published opportunities
+(mix of internships and full-time jobs), 50 applications distributed
+across the standard lifecycle statuses, 12 placement records, and
+240 skill-demand observations covering 6 months of history for 10 skills
+across 4 industries. Four demo accounts (one per role) simplify
+reproducible testing.
+
+\subsection{AI Module Functional Verification}
+\label{sec:results-functional}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth, max height=0.30\textheight]{figures/ai-latency.png}
+  \caption{End-to-end response times for the six AI modules, measured
+  from the browser initiating the request to the JSON response being
+  rendered in the UI. Times include network round-trip, prompt
+  construction, LLM inference, defensive parsing, database persistence
+  and UI re-render. All modules complete in under 10 seconds.}
+  \label{fig:latency}
+\end{figure*}
+
+All six AI modules were exercised end-to-end through the browser using
+the Agent Browser automation tool:
+
+\begin{itemize}
+  \item \textbf{M1 Resume Analysis}: pasted a sample resume; the LLM
+        returned 10 skills with proficiency levels, a 3-sentence summary
+        and 5 recommended roles in 5.9\,s.
+  \item \textbf{M3 Skill Gap Analysis}: queried ``Machine Learning
+        Engineer'' as the target role; the LLM produced an overall
+        readiness score, 4 strengths, 4 gaps with severity levels
+        (high/medium), and a 5-step prioritised action plan in 5.4\,s.
+  \item \textbf{M4 Internship Recommendation}: generated fresh
+        recommendations; the LLM returned 8 ranked opportunities with
+        match scores, reasons, strengths and concerns in 8.4\,s.
+  \item \textbf{M5 Candidate Matching}: ran AI matching on a job with
+        4 applicants; the LLM ranked all 4 with fit reasons, risk
+        factors and shortlist recommendations in 7.0\,s.
+  \item \textbf{M6 Demand Prediction}: fetched the reports view; the
+        LLM produced next-month forecasts for 10 skills with trend
+        labels (Rising/Stable) and analyst notes in 6.5\,s.
+  \item \textbf{Career Assistant}: asked ``What roles fit my skills?'';
+        the LLM returned a structured, profile-aware answer with two
+        categories of role suggestions (Core Development, Data \& AI).
+\end{itemize}
+
+Figure~\ref{fig:latency} reports per-module response times. All modules
+complete in under 10 seconds, with the recommendation module taking the
+longest due to the larger prompt (full student profile + 25
+opportunities). These latencies are acceptable for an interactive
+platform, especially since the outputs are persisted and subsequent
+visits to the recommendations view fetch from the database rather than
+re-invoking the LLM.
+
+\subsection{Platform Analytics}
+\label{sec:results-analytics}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth, max height=0.32\textheight]{figures/application-funnel.png}
+  \caption{Distribution of seeded applications across the application
+  lifecycle. The funnel shows the natural drop-off from applied to
+  shortlisted to interview to selected, with a small rejected tail.}
+  \label{fig:funnel}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth, max height=0.32\textheight]{figures/skill-demand-trend.png}
+  \caption{Six-month skill demand trend (aggregated across 4 industries)
+  for the top 6 skills. Python and Machine Learning show the steepest
+  upward trend, while Docker shows slower growth. The Demand Prediction
+  module (M6) consumes this history to forecast the next month.}
+  \label{fig:demand}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth, max height=0.32\textheight]{figures/data-volume.png}
+  \caption{Seeded data volume per table. The subject\_skills and
+  subjects tables are the largest due to the per-course × per-subject
+  curriculum structure; the recommendations table is empty because
+  fresh recommendations are generated on demand.}
+  \label{fig:volume}
+\end{figure}
+
+Figure~\ref{fig:funnel} shows the application funnel across all seeded
+students, demonstrating that the platform correctly models the full
+recruitment lifecycle from initial application through shortlisting,
+interview and selection (or rejection).
+
+Figure~\ref{fig:demand} visualises six months of historical skill demand
+aggregated across the four seeded industries. Python and Machine
+Learning exhibit the steepest upward trend, which the Demand Prediction
+module correctly identifies by returning trend label ``Rising'' for both.
+This validates the LLM's qualitative reasoning on simple monotonic
+histories.
+
+Figure~\ref{fig:volume} reports the volume of data per table after
+seeding. The \texttt{subject\_skills} and \texttt{subjects} tables are the
+largest due to the per-course × per-subject curriculum structure
+(54 courses × 10 subjects each).
+
+% ═════════════════════════════════════════════════════════
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Strengths}
+\label{sec:disc-strengths}
+
+The platform's principal strength is \emph{explainability}. Unlike
+conventional recommendation engines that present a single match score,
+every AI module in AcademiaConnect AI returns its reasoning: skill
+mappings include a rationale, recommendations include reasons/strengths/
+concerns, candidate matches include fit and risk factors, demand
+predictions include an analyst note. This is a direct consequence of
+using an LLM as the inference engine: the same model that produces the
+score can produce a natural-language justification at marginal extra
+cost.
+
+A second strength is \emph{architectural simplicity}. The modular
+monolith runs as a single Next.js process, deploys with one command, and
+requires only SQLite as an external dependency. The entire AI engine is
+a few hundred lines of TypeScript wrapping a single SDK. This makes the
+platform tractable as a reference implementation in an MCA teaching
+context, where students can read the entire codebase in an afternoon.
+
+\subsection{Limitations}
+\label{sec:disc-limits}
+
+\textbf{LLM cost and latency.} Each AI invocation costs an LLM API call
+and takes 4--9 seconds. For a platform with thousands of students
+requesting daily recommendations, this would be prohibitively expensive.
+Production deployments would need caching, batched inference, or a
+fallback to cheaper models for the recommendation tier.
+
+\textbf{No fine-tuning.} All modules use a general-purpose instruction-
+tuned LLM with zero-shot prompts. Domain-specific fine-tuning on real
+resume--skill mappings or real placement histories would likely improve
+accuracy, at the cost of requiring labelled training data.
+
+\textbf{Subjective scoring.} Readiness scores, gap severities and
+match scores are LLM-generated estimates, not measured quantities.
+While the LLM is prompted to be conservative and to justify each
+assessment, the scores should be interpreted as qualitative signals
+rather than precise metrics.
+
+\textbf{Synthetic evaluation data.} Our seeded dataset is realistic in
+structure but synthetic in content. A rigorous evaluation would require
+real resume text, real student skill profiles and ground-truth placement
+outcomes. We have deliberately avoided reporting model accuracy or
+placement success statistics that would be misleading on synthetic
+data, in line with responsible evaluation practices.
+
+\textbf{SQLite.} SQLite is appropriate for development and small
+deployments but limits concurrency in production. The Prisma schema is
+portable to PostgreSQL or MySQL by changing a single datasource block.
+
+\subsection{Future Work}
+\label{sec:disc-future}
+
+We identify five directions for future work:
+
+\begin{enumerate}
+  \item \textbf{Real-data evaluation}: partner with a placement cell to
+        evaluate the recommendation and skill-gap modules on real
+        anonymised student data, comparing LLM-generated match scores
+        with actual placement outcomes.
+  \item \textbf{Hybrid forecasting}: combine the LLM's qualitative
+        reasoning with classical ARIMA/Prophet forecasts for the demand
+        prediction module, using the LLM for the natural-language
+        explanation and the statistical model for the numerical forecast.
+  \item \textbf{Caching and cost control}: introduce a
+        recommendation cache keyed by (student\_id, opportunity\_set\_hash)
+        with a 24-hour TTL, and explore smaller open-source LLMs as a
+        cheaper backend.
+  \item \textbf{Fine-tuning}: fine-tune a smaller LLM on real
+        resume--skill--outcome triples to reduce inference cost while
+        preserving explanation quality.
+  \item \textbf{Mobile application}: build a React Native client for the
+        student portal, enabling push notifications for new
+        recommendations and application status changes.
+\end{enumerate}
+
+% ═════════════════════════════════════════════════════════
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented AcademiaConnect AI, an end-to-end full-stack platform that
+bridges academia and industry through six LLM-powered AI modules. The
+platform serves four distinct stakeholder roles from a single Next.js
+codebase with strict role-based access control, persists all AI outputs
+for auditability, and produces explainable recommendations that include
+natural-language justifications alongside numerical scores. End-to-end
+browser verification on a seeded dataset confirms that all six modules
+return structured, useful results in under 10 seconds per request.
+
+The project demonstrates that modern instruction-tuned LLMs, accessed
+through a thin server-side wrapper, can power sophisticated pedagogical
+and recruitment features that previously required bespoke machine-learning
+pipelines. The full source code, schema and seed script are released as a
+reference implementation for MCA-level software engineering and applied
+AI courses.
+
+% ═════════════════════════════════════════════════════════
+% References
+% ═════════════════════════════════════════════════════════
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

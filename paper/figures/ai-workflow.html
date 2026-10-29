@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AI Module Workflow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ffffff; font-family: 'Inter', 'Segoe UI', sans-serif; }
+  .canvas { width: 1500px; padding: 30px 40px; background: #ffffff; }
+  h1 { font-size: 22px; font-weight: 700; color: #0f172a; text-align: center; margin-bottom: 4px; }
+  .sub { font-size: 12px; color: #64748b; text-align: center; margin-bottom: 24px; }
+
+  .row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 24px;
+  }
+  .module {
+    background: #faf5ff; border: 1.5px solid #a78bfa; border-radius: 10px;
+    padding: 14px;
+  }
+  .module .head {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .module .badge {
+    background: #6d28d9; color: white; width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+  }
+  .module .title { font-size: 14px; font-weight: 700; color: #4c1d95; }
+  .module .trigger {
+    font-size: 10px; color: #6b21a8; font-style: italic; margin-bottom: 8px;
+  }
+  .flow {
+    background: #ffffff; border-radius: 6px; padding: 8px; font-size: 10px; color: #1e293b;
+    border: 1px dashed #c4b5fd;
+  }
+  .flow .step { padding: 3px 0; }
+  .flow .step b { color: #6d28d9; }
+  .flow .arrow { color: #a78bfa; font-weight: 700; padding: 0 2px; }
+  .io {
+    margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .io .in, .io .out {
+    background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 4px;
+    padding: 4px 6px; font-size: 9px; color: #065f46;
+  }
+  .io .out {
+    background: #fef3c7; border-color: #fcd34d; color: #92400e;
+  }
+  .io .label { font-weight: 700; display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>Six AI Modules — Workflow &amp; I/O</h1>
+  <p class="sub">Each module is implemented as a server-side function backed by the z-ai-web-dev-sdk LLM. All modules return structured JSON with explanations for transparency.</p>
+
+  <div class="row">
+    <div class="module">
+      <div class="head"><div class="badge">M1</div><div class="title">Resume Analysis</div></div>
+      <div class="trigger">Triggered by: student uploads/pastes resume text</div>
+      <div class="flow">
+        <div class="step"><b>1.</b> Receive resume text</div>
+        <div class="step"><b>2.</b> LLM prompt → JSON schema (skills, summary, roles)</div>
+        <div class="step"><b>3.</b> Persist + auto-add skills to student profile</div>
+      </div>
+      <div class="io">
+        <div class="in"><span class="label">IN</span>Resume text (≤8K chars)</div>
+        <div class="out"><span class="label">OUT</span>Skills[] + summary + roles</div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="head"><div class="badge">M2</div><div class="title">AI Skill Mapping</div></div>
+      <div class="trigger">Triggered by: university selects a subject</div>
+      <div class="flow">
+        <div class="step"><b>1.</b> Load subject syllabus + outcomes</div>
+        <div class="step"><b>2.</b> Load skill dictionary (central)</div>
+        <div class="step"><b>3.</b> LLM: match skills w/ coverage + rationale</div>
+        <div class="step"><b>4.</b> Persist subject_skills mappings</div>
+      </div>
+      <div class="io">
+        <div class="in"><span class="label">IN</span>SubjectId + syllabus + skills</div>
+        <div class="out"><span class="label">OUT</span>Matched[] + missing[] + summary</div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="head"><div class="badge">M3</div><div class="title">Skill Gap Analysis</div></div>
+      <div class="trigger">Triggered by: student enters target role</div>
+      <div class="flow">
+        <div class="step"><b>1.</b> Fetch student skills + degree + CGPA</div>
+        <div class="step"><b>2.</b> LLM: compare vs target role requirements</div>
+        <div class="step"><b>3.</b> Compute readiness %, gaps, action plan</div>
+      </div>
+      <div class="io">
+        <div class="in"><span class="label">IN</span>Student skills + target role</div>
+        <div class="out"><span class="label">OUT</span>Readiness + gaps + actions</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="module">
+      <div class="head"><div class="badge">M4</div><div class="title">Internship Recommendation</div></div>
+      <div class="trigger">Triggered by: student requests fresh recs</div>
+      <div class="flow">
+        <div class="step"><b>1.</b> Fetch published opportunities (not applied)</div>
+        <div class="step"><b>2.</b> LLM: rank by fit vs student profile</div>
+        <div class="step"><b>3.</b> Persist recommendations (w/ explanations)</div>
+        <div class="step"><b>4.</b> Show strengths + concerns + Apply CTA</div>
+      </div>
+      <div class="io">
+        <div class="in"><span class="label">IN</span>Student + opportunities[]</div>
+        <div class="out"><span class="label">OUT</span>Ranked recs + match score</div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="head"><div class="badge">M5</div><div class="title">Candidate Matching</div></div>
+      <div class="trigger">Triggered by: industry recruiter selects job</div>
+      <div class="flow">
+        <div class="step"><b>1.</b> Fetch applicants (or skill-matched students)</div>
+        <div class="step"><b>2.</b> LLM: rank candidates vs job requirements</div>
+        <div class="step"><b>3.</b> Update application match_score + explanation</div>
+        <div class="step"><b>4.</b> Show fit_reasons + risk + shortlist rec</div>
+      </div>
+      <div class="io">
+        <div class="in"><span class="label">IN</span>Opportunity + candidates[]</div>
+        <div class="out"><span class="label">OUT</span>Ranked candidates + rec</div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="head"><div class="badge">M6</div><div class="title">Demand Prediction</div></div>
+      <div class="trigger">Triggered by: admin opens Reports view</div>
+      <div class="flow">
+        <div class="step"><b>1.</b> Group skill_demand by skill+industry</div>
+        <div class="step"><b>2.</b> LLM: predict next-month demand + trend</div>
+        <div class="step"><b>3.</b> Backfill predicted_demand column</div>
+        <div class="step"><b>4.</b> Render LineChart + trend badges</div>
+      </div>
+      <div class="io">
+        <div class="in"><span class="label">IN</span>6-month demand history[]</div>
+        <div class="out"><span class="label">OUT</span>Predictions + trend + note</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

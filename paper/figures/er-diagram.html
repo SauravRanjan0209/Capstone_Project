@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Entity-Relationship Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ffffff; font-family: 'Inter', 'Segoe UI', sans-serif; }
+  .canvas { width: 1500px; padding: 30px 40px; background: #ffffff; }
+  h1 { font-size: 22px; font-weight: 700; color: #0f172a; text-align: center; margin-bottom: 4px; }
+  .sub { font-size: 12px; color: #64748b; text-align: center; margin-bottom: 24px; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
+  }
+  .entity {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px;
+    overflow: hidden;
+  }
+  .entity .head {
+    background: #1e293b; color: #ffffff; padding: 6px 10px; font-size: 11px; font-weight: 700;
+    text-align: center; letter-spacing: 0.3px;
+  }
+  .entity.core .head { background: #6d28d9; }
+  .entity.auth .head { background: #b91c1c; }
+  .entity.academic .head { background: #1d4ed8; }
+  .entity.skill .head { background: #047857; }
+  .entity.opportunity .head { background: #b45309; }
+  .entity.application .head { background: #be185d; }
+  .entity.analytics .head { background: #7c3aed; }
+  .entity .body {
+    padding: 6px 10px; font-size: 10px; color: #334155; line-height: 1.5;
+  }
+  .entity .body .pk { color: #b91c1c; font-weight: 700; }
+  .entity .body .fk { color: #1d4ed8; font-style: italic; }
+  .entity .body .field { color: #475569; }
+
+  .relationships {
+    margin-top: 20px; background: #f8fafc; border: 1px dashed #cbd5e1;
+    border-radius: 8px; padding: 14px 18px;
+  }
+  .relationships h3 { font-size: 12px; color: #334155; margin-bottom: 8px; font-weight: 700; }
+  .relationships ul { list-style: none; columns: 2; column-gap: 24px; }
+  .relationships li { font-size: 10px; color: #475569; padding: 2px 0; }
+  .relationships li b { color: #1e293b; }
+
+  .legend-bar {
+    display: flex; gap: 14px; justify-content: center; margin-top: 16px; font-size: 10px; color: #475569;
+  }
+  .lb-item { display: flex; align-items: center; gap: 5px; }
+  .lb-dot { width: 10px; height: 10px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>AcademiaConnect AI — Entity-Relationship Diagram (Simplified)</h1>
+  <p class="sub">19 core tables across 7 functional domains. Foreign-key relationships shown in the legend.</p>
+
+  <div class="grid">
+    <!-- Auth domain -->
+    <div class="entity auth">
+      <div class="head">users</div>
+      <div class="body">
+        <span class="pk">id</span> · email · password_hash<br>
+        role (student/university/industry/admin)<br>
+        is_active · created_at
+      </div>
+    </div>
+    <div class="entity core">
+      <div class="head">universities</div>
+      <div class="body">
+        <span class="pk">id</span> · name · email<br>
+        website · address<br>
+        <span class="fk">user_id</span> (1:1)
+      </div>
+    </div>
+    <div class="entity academic">
+      <div class="head">departments</div>
+      <div class="body">
+        <span class="pk">id</span> · name<br>
+        <span class="fk">university_id</span> (N:1)<br>
+        UNIQUE(university_id, name)
+      </div>
+    </div>
+    <div class="entity academic">
+      <div class="head">courses</div>
+      <div class="body">
+        <span class="pk">id</span> · course_name · course_code<br>
+        duration_years<br>
+        <span class="fk">department_id</span> (N:1)
+      </div>
+    </div>
+    <div class="entity academic">
+      <div class="head">subjects</div>
+      <div class="body">
+        <span class="pk">id</span> · subject_name · code<br>
+        semester · syllabus_text<br>
+        <span class="fk">course_id</span> (N:1)
+      </div>
+    </div>
+
+    <!-- People -->
+    <div class="entity core">
+      <div class="head">students</div>
+      <div class="body">
+        <span class="pk">id</span> · enrollment_number · degree<br>
+        graduation_year · cgpa · bio<br>
+        <span class="fk">user_id</span> (1:1) · <span class="fk">university_id</span><br>
+        <span class="fk">department_id</span>
+      </div>
+    </div>
+    <div class="entity opportunity">
+      <div class="head">companies</div>
+      <div class="body">
+        <span class="pk">id</span> · name · industry<br>
+        website · location · is_verified
+      </div>
+    </div>
+    <div class="entity opportunity">
+      <div class="head">industry_users</div>
+      <div class="body">
+        <span class="pk">id</span> · designation<br>
+        <span class="fk">user_id</span> (1:1)<br>
+        <span class="fk">company_id</span> (N:1)
+      </div>
+    </div>
+    <div class="entity opportunity">
+      <div class="head">opportunities</div>
+      <div class="body">
+        <span class="pk">id</span> · title · type (internship/job)<br>
+        work_mode · min_cgpa · stipend · salary<br>
+        <span class="fk">company_id</span> (N:1)
+      </div>
+    </div>
+    <div class="entity opportunity">
+      <div class="head">opportunity_skills</div>
+      <div class="body">
+        <span class="pk">id</span><br>
+        <span class="fk">opportunity_id</span><br>
+        <span class="fk">skill_id</span> · importance · weight
+      </div>
+    </div>
+
+    <!-- Skill dictionary -->
+    <div class="entity skill">
+      <div class="head">skills</div>
+      <div class="body">
+        <span class="pk">id</span> · <span class="field">skill_name (UNIQUE)</span><br>
+        category · description<br>
+        <em>Central skill repository</em>
+      </div>
+    </div>
+    <div class="entity skill">
+      <div class="head">subject_skills</div>
+      <div class="body">
+        <span class="pk">id</span><br>
+        <span class="fk">subject_id</span> · <span class="fk">skill_id</span><br>
+        coverage_level · mapping_score
+      </div>
+    </div>
+    <div class="entity skill">
+      <div class="head">student_skills</div>
+      <div class="body">
+        <span class="pk">id</span><br>
+        <span class="fk">student_id</span> · <span class="fk">skill_id</span><br>
+        proficiency · confidence · verified
+      </div>
+    </div>
+    <div class="entity skill">
+      <div class="head">assessments</div>
+      <div class="body">
+        <span class="pk">id</span> · score · type<br>
+        <span class="fk">student_id</span> · <span class="fk">skill_id</span>
+      </div>
+    </div>
+    <div class="entity skill">
+      <div class="head">resumes</div>
+      <div class="body">
+        <span class="pk">id</span> · file_name · extracted_text<br>
+        analysis_status · analysis_result (JSON)<br>
+        <span class="fk">student_id</span>
+      </div>
+    </div>
+
+    <!-- Application lifecycle -->
+    <div class="entity application">
+      <div class="head">applications</div>
+      <div class="body">
+        <span class="pk">id</span> · status (applied→shortlisted→...)<br>
+        match_score · match_explanation<br>
+        <span class="fk">student_id</span> · <span class="fk">opportunity_id</span>
+      </div>
+    </div>
+    <div class="entity application">
+      <div class="head">placements</div>
+      <div class="body">
+        <span class="pk">id</span> · package_amount · placement_date<br>
+        <span class="fk">student_id</span> · <span class="fk">company_id</span><br>
+        <span class="fk">opportunity_id</span>
+      </div>
+    </div>
+    <div class="entity analytics">
+      <div class="head">recommendations</div>
+      <div class="body">
+        <span class="pk">id</span> · match_score · explanation (JSON)<br>
+        <span class="fk">student_id</span> · <span class="fk">opportunity_id</span><br>
+        <em>AI-generated</em>
+      </div>
+    </div>
+    <div class="entity analytics">
+      <div class="head">skill_demand</div>
+      <div class="body">
+        <span class="pk">id</span> · demand_count<br>
+        observation_month · predicted_demand<br>
+        <span class="fk">skill_id</span> · industry
+      </div>
+    </div>
+    <!-- Empty cell to balance grid -->
+    <div></div>
+  </div>
+
+  <div class="relationships">
+    <h3>Key relationships</h3>
+    <ul>
+      <li><b>users 1:1 students</b> — a student is a user with role=&quot;student&quot;</li>
+      <li><b>users 1:1 universities</b> — owned by a university account</li>
+      <li><b>users 1:1 industry_users</b> — recruiters belong to a company</li>
+      <li><b>universities 1:N departments 1:N courses 1:N subjects</b></li>
+      <li><b>subjects N:M skills</b> via subject_skills (curriculum mapping)</li>
+      <li><b>students N:M skills</b> via student_skills (competencies)</li>
+      <li><b>opportunities N:M skills</b> via opportunity_skills (required/preferred)</li>
+      <li><b>students 1:N applications N:1 opportunities</b></li>
+      <li><b>students 1:N recommendations N:1 opportunities</b> (AI output)</li>
+      <li><b>students 1:N placements N:1 companies</b></li>
+      <li><b>skills 1:N skill_demand</b> (historical + predicted)</li>
+    </ul>
+  </div>
+
+  <div class="legend-bar">
+    <div class="lb-item"><div class="lb-dot" style="background:#b91c1c"></div>Authentication</div>
+    <div class="lb-item"><div class="lb-dot" style="background:#6d28d9"></div>Core entity</div>
+    <div class="lb-item"><div class="lb-dot" style="background:#1d4ed8"></div>Academic</div>
+    <div class="lb-item"><div class="lb-dot" style="background:#047857"></div>Skill dictionary</div>
+    <div class="lb-item"><div class="lb-dot" style="background:#b45309"></div>Opportunity</div>
+    <div class="lb-item"><div class="lb-dot" style="background:#be185d"></div>Application lifecycle</div>
+    <div class="lb-item"><div class="lb-dot" style="background:#7c3aed"></div>AI analytics</div>
+  </div>
+</div>
+</body>
+</html>

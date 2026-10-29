@@ -239,3 +239,49 @@ Stage Summary:
 - Mobile nav (Sheet) and desktop sidebar both functional.
 - Auth flow (login, register, role-based redirect, logout) working end-to-end.
 - Project is production-ready for demo.
+
+---
+Task ID: 13
+Agent: main
+Task: Generate complete research paper (IEEE-style PDF) based on the AcademiaConnect AI website
+
+Work Log:
+- Invoked the PDF skill and routed to the Academic brief (LaTeX/Tectonic pipeline)
+- Confirmed tectonic 0.15.0 is available on the system
+- Created /home/z/my-project/paper/ working directory with figures/ subdirectory
+- Generated 7 figures for the paper:
+  - figures/architecture.png — Layered system architecture (4 portals → API → AI engine → DB), rendered via Playwright HTML→PNG at 2× scale
+  - figures/er-diagram.png — 19-table ER diagram color-coded by domain (auth, academic, skill dictionary, opportunity, application, AI analytics)
+  - figures/ai-workflow.png — Six AI module workflow showing inputs → LLM → outputs
+  - figures/ai-latency.png — Bar chart of measured AI module response times (5.4-8.4s)
+  - figures/application-funnel.png — Horizontal bar chart of application status distribution
+  - figures/skill-demand-trend.png — Multi-series line chart of 6-month demand trends for top 6 skills
+  - figures/data-volume.png — Bar chart of seeded data volume per table
+- Wrote main.tex: complete IEEE-style two-column research paper (~4900 words, 9 sections)
+  - Title block + abstract + index terms
+  - I. Introduction (motivation, 3 structural problems, 4 contributions)
+  - II. Related Work (4 subsections covering platforms, resume parsing, skill gap, candidate matching)
+  - III. System Architecture (presentation/API/AI/data layers)
+  - IV. Database Design (19-table summary + key design decisions)
+  - V. AI Modules and Methodology (6 modules + auxiliary assistant)
+  - VI. Implementation (tech stack, NextAuth RBAC, AI service engineering, frontend architecture)
+  - VII. Evaluation and Results (functional verification of all 6 AI modules, 4 figures)
+  - VIII. Discussion (strengths, limitations, 5 future work directions)
+  - IX. Conclusion
+  - References (13 entries: LinkedIn, Handshake, Internshala, O*NET, NACE, Deloitte, BERT, GPT-3, etc.)
+- Created refs.bib with 13 properly-formatted BibTeX entries
+- Validated LaTeX with poster_validate.py check-tex → PASS (0 errors, 0 warnings)
+- Compiled with tectonic via pdf.py convert.latex --runs 3 (3 passes for cross-references)
+- Fixed one compile error: replaced \usepackage{adjustbox} with \usepackage[export]{adjustbox} to enable `max width`/`max height` keys on \includegraphics
+- Added \usepackage{xurl} for proper URL line-breaking in bibliography
+- Refactored two paragraphs to avoid line-start quote warnings (CJK rule that doesn't apply to English)
+- Final PDF QA: 9 pages, 1.22 MB, ALL 13 citations resolved ([1]..[13]), all fonts embedded, no content overflow, content fill ratio adequate on all pages
+- pdf_qa.py result: 9 passed checks, 2 warnings (both expected for academic papers — no separate cover page by IEEE/ACM convention, references ending mid-column on last page)
+- Copied final PDF to /home/z/my-project/AcademiaConnect-AI-Research-Paper.pdf
+
+Stage Summary:
+- Complete 9-page IEEE-style research paper delivered as AcademiaConnect-AI-Research-Paper.pdf
+- 7 figures (3 architecture/ER/workflow diagrams + 4 result charts)
+- 13 BibTeX references, all resolved
+- ~4900 words across 9 sections covering motivation, related work, architecture, database design, AI methodology, implementation, evaluation, discussion, and conclusion
+- Source files preserved in /home/z/my-project/paper/ for future edits (main.tex, refs.bib, figures/, render.py, charts.py)
