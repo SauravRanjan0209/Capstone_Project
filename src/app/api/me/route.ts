@@ -18,12 +18,13 @@ export async function GET() {
           university: true,
           department: true,
           skills: { include: { skill: true } },
-          resumes: { orderBy: { uploadedAt: 'desc' }, take: 5 },
+          resumes: { where: { isActive: true }, orderBy: { uploadedAt: 'desc' }, take: 5 },
           _count: { select: { applications: true, recommendations: true, placements: true } },
         },
       },
       university: { include: { _count: { select: { departments: true, students: true } } } },
       industryUser: { include: { company: { include: { _count: { select: { opportunities: true, industryUsers: true } } } } } },
+      savedOpportunities: { select: { opportunityId: true } },
     },
   })
 
@@ -35,9 +36,11 @@ export async function GET() {
       email: user.email,
       name: user.fullName,
       role: user.role,
+      isEmailVerified: user.isEmailVerified,
       student: user.student,
       university: user.university,
       industryUser: user.industryUser,
+      savedOpportunityIds: user.savedOpportunities.map((s) => s.opportunityId),
     },
   })
 }

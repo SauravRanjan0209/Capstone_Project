@@ -1,9 +1,13 @@
-// AcademiaConnect AI – Prisma schema
-// Adapted from the MySQL spec to SQLite.
-// 19 core tables: users, universities, departments, students, companies,
+// AcademiaConnect AI – Prisma schema (MERN-style data layer)
+// 21 core models: users, universities, departments, students, companies,
 // industry_users, courses, subjects, skills, subject_skills, student_skills,
 // resumes, opportunities, opportunity_skills, applications, placements,
-// assessments, recommendations, skill_demand.
+// assessments, recommendations, skill_demand, saved_opportunities,
+// email_verification_tokens.
+//
+// MIGRATION TO MONGODB: change `provider = "sqlite"` to `provider = "mongodb"`
+// and add `url = env("MONGODB_URL")`. Prisma supports MongoDB natively.
+// All `@id @default(cuid())` fields work on both providers.
 
 generator client {
   provider = "prisma-client-js"
@@ -22,12 +26,17 @@ model User {
   passwordHash String
   role         String   @default("student") // student | university | industry | admin
   isActive     Boolean  @default(true)
+  // Email verification (item #4)
+  isEmailVerified        Boolean  @default(false)
+  emailVerificationToken String?  @unique
+  emailVerificationExpires DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   student      Student?
   university   University?
   industryUser IndustryUser?
+  savedOpportunities SavedOpportunity[]
 
   @@index([role])
 }
@@ -185,29 +194,49 @@ model StudentSkill {
   @@index([studentId])
 }
 
-// 12. RESUMES
+// 12. RESUMES (enhanced for MERN – file storage + structured analysis)
 model Resume {
   id             String   @id @default(cuid())
   studentId      String
   student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  fileName       String
-  fileType       String   @default("text/plain")
-  fileSize       Int      @default(0)
-  extractedText  String?
+  fileName       String   // original file name as uploaded
+  fileType       String   @default("application/pdf") // MIME type
+  fileExtension  String   @default("pdf") // pdf | docx | txt
+  fileSize       Int      @default(0) // bytes
+  filePath       String?  // secure storage path on disk
+  extractedText  String?  // text extracted from PDF/DOCX
   analysisStatus String   @default("pending") // pending | processing | completed | failed
-  analysisResult String?  // JSON: skills, summary, etc.
+  analysisResult String?  // JSON: full structured analysis (see below)
+  // Active flag — supports replace/delete without losing history
+  isActive       Boolean  @default(true)
   uploadedAt     DateTime @default(now())
 
   applications Application[]
 }
+// analysisResult JSON shape (stored as text):
+// {
+//   "technical_skills": [{name, proficiency, evidence}],
+//   "soft_skills":       [{name, proficiency, evidence}],
+//   "education":         [{degree, institution, year}],
+//   "work_experience":   [{role, company, duration, description}],
+//   "projects":          [{name, description, technologies}],
+//   "certifications":    [{name, issuer, year}],
+//   "keywords":          [string],
+//   "summary":           string,
+//   "recommended_roles": [string],
+//   "missing_skills":    [string],            // for selected career role
+//   "resume_score":      number (0-100),
+//   "improvement_suggestions": [string],
+//   "experience_years":  number
+// }
 
-// 13. OPPORTUNITIES — jobs & internships
+// 13. OPPORTUNITIES — jobs, internships, training, career openings
 model Opportunity {
   id               String   @id @default(cuid())
   companyId        String
   company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   title            String
-  opportunityType  String   @default("internship") // internship | job
+  opportunityType  String   @default("internship") // internship | job | training
   description      String?
   location         String?
   workMode         String   @default("onsite") // onsite | remote | hybrid
@@ -216,7 +245,10 @@ model Opportunity {
   stipend          Float?
   salaryMin        Float?
   salaryMax        Float?
+  experienceLevel  String   @default("entry") // entry | junior | mid | senior
   applicationDeadline String?
+  externalApplyUrl String?  // external application link if available
+  isSample         Boolean  @default(false) // true = manually-added sample, not live
   status           String   @default("draft") // draft | published | closed
   createdAt        DateTime @default(now())
 
@@ -224,9 +256,11 @@ model Opportunity {
   applications       Application[]
   recommendations    Recommendation[]
   placements         Placement[]
+  savedBy            SavedOpportunity[]
 
   @@index([companyId])
   @@index([opportunityType, status])
+  @@index([experienceLevel])
 }
 
 // 14. OPPORTUNITY SKILLS
@@ -314,4 +348,34 @@ model SkillDemand {
 
   @@unique([skillId, industry, observationMonth])
   @@index([observationMonth])
+}
+
+// 20. SAVED OPPORTUNITIES (bookmarks – item #7)
+model SavedOpportunity {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId  String
+  opportunity    Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  savedAt        DateTime @default(now())
+
+  @@unique([userId, opportunityId])
+  @@index([userId])
+}
+
+// 21. EMAIL VERIFICATION TOKENS (item #4)
+// Tokens are also stored on User for convenience; this model provides
+// a separate audit trail and supports multiple concurrent tokens
+// (e.g. registration + resend). Not strictly required but useful for
+// MERN-style separation.
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
 }

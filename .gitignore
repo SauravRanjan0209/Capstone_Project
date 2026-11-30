@@ -52,3 +52,7 @@ prompt
 server.log
 # Skills directory
 /skills/
+# AcademiaConnect AI – MERN additions
+/uploads/resumes/
+/server.log
+.env.local

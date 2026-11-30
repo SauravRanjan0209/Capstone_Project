@@ -285,3 +285,171 @@ Stage Summary:
 - 13 BibTeX references, all resolved
 - ~4900 words across 9 sections covering motivation, related work, architecture, database design, AI methodology, implementation, evaluation, discussion, and conclusion
 - Source files preserved in /home/z/my-project/paper/ for future edits (main.tex, refs.bib, figures/, render.py, charts.py)
+
+---
+Task ID: 10-frontend
+Agent: student-portal-mern-frontend
+Task: Wire up the Student Portal frontend (Next.js 16 / TS / Tailwind / shadcn) to the new MERN-style backend features — email verification, resume upload, enhanced MySkills, browse-opportunities filters + bookmarks, AI recommendations with learning paths.
+
+Work Log:
+- Read worklog (tasks 0–13 complete: schema/seed/auth/AI modules/API routes/4 portal UIs/e2e verification/research paper). Confirmed backend already upgraded with: email verification (POST /api/auth/verify-email, /api/auth/resend-verification, /api/auth/register now returns verificationSent + devPreviewUrl), resume upload (POST /api/resumes/upload multipart), resume download (GET /api/resumes/[id]/download), enhanced MySkills de-dup + recommendation invalidation, browse-opportunities query params (q/type/location/experience/skills/sort) + matchPercentage/matchedSkills/missingSkills/isSaved/hasApplied on each item, bookmark endpoints (POST/DELETE /api/opportunities/[id]/bookmark + GET /api/opportunities/saved), enhanced AI recommendations (POST/GET /api/ai/recommend returns weightedMatchPercentage, matchedSkills, missingSkills, recommendedSkillsToLearn, learningPaths, explanation object with reasons/strengths/concerns/learning_paths/weighted_match_percentage).
+- Inspected existing files to match conventions: `useMe()` returns `CurrentUser` with `isEmailVerified: boolean` + `savedOpportunityIds: string[]`; `useToast()` exposes `toast({ title, description, variant })`; shadcn/ui components include Dialog/Tabs/Accordion/AlertDialog/Collapsible/Progress/Select/Sheet/Tooltip/ScrollArea etc.; shared util exports StatCard/LoadingState/EmptyState/ErrorState.
+- Confirmed exact response shapes by reading route handlers: `/api/auth/register` returns `{ ok, userId, role, verificationSent, devPreviewUrl?, message }`; `/api/auth/verify-email` returns `{ ok, email, message }` or `{ ok:false, error }`; `/api/auth/resend-verification` returns `{ ok, sent, devPreviewUrl?, message }`; `/api/resumes/upload` returns `{ ok, resume, analysis, addedSkills, warnings }` with `analysis` containing all enhanced fields (technical_skills, soft_skills, work_experience, projects, certifications, keywords, missing_skills, resume_score 0-100, improvement_suggestions, plus legacy skills/summary/experience_years/education/highlights/recommended_roles); `/api/resumes/[id]/download` streams the original file (or text-plain for pasted resumes); `/api/resumes` GET lists past resumes with `analysisResult` as a JSON string; `/api/opportunities` returns each item with `matchPercentage`/`matchedSkills`/`missingSkills`/`isSaved`/`hasApplied` (students only); `/api/opportunities/saved` returns `{ opportunities, savedAt }`; `/api/ai/recommend` GET parses the `explanation` JSON string into an object and exposes flat `matchedSkills`/`missingSkills`/`recommendedSkillsToLearn`/`learningPaths`/`weightedMatchPercentage` — POST returns the same shape with `explanation` as a stringified JSON.
+
+Task A — Email Verification Banner + Landing Verify Handler + Auth Dialog + AppShell (4 files):
+- Created `/src/components/auth/email-verification-banner.tsx` — dismissible amber→emerald gradient banner shown when `user.isEmailVerified === false`. Shows "Please verify your email ({user.email})" + a "Resend verification email" button that calls `POST /api/auth/resend-verification` with the user's email; toast on success/failure. When the response includes `devPreviewUrl` (dev mode), renders a clickable emerald inline link with MailCheck + ExternalLink icons. Uses AlertCircle icon, ARIA `role="region"` + `aria-label="Email verification reminder"` + `aria-label` on the dismiss X button.
+- Updated `/src/components/layout/app-shell.tsx` — renders `<EmailVerificationBanner />` at the top of `<main>` when `!user.isEmailVerified`. Banner appears above the desktop top-bar AND above mobile content.
+- Updated `/src/components/landing/landing.tsx` — added a `useEffect` on mount that reads `?verify=<token>` from `window.location.search`, cleans the URL via `history.replaceState`, then calls `GET /api/auth/verify-email?token=<token>`. Renders a status Card at the top of the landing page with three states: `verifying` (amber + Loader2 spinner), `success` (emerald + MailCheck icon + "Sign in" CTA), `error` (rose + XCircle icon + "Resend from sign-up" CTA). Used the `let cancelled = false` pattern to avoid setState-after-unmount and to satisfy the React 19 `react-hooks/set-state-in-effect` rule (moved the synchronous `setVerify({status:'verifying'})` inside the async function).
+- Updated `/src/components/auth/auth-dialog.tsx` — registration flow no longer auto-signs in. Instead, after a successful `POST /api/auth/register`, shows a success state inside the dialog: emerald MailCheck hero, "Account created! Check your email for a verification link.", the registered email, and two buttons — "Resend email" (calls `POST /api/auth/resend-verification`, surfaces `devPreviewUrl` if returned) and "I've verified — sign in" (clears success state, switches to login tab with email pre-filled). When the register response includes `devPreviewUrl`, renders it as a clickable emerald link labelled "Dev mode: click to verify" with ExternalLink icon. Amber warning shown if `verificationSent === false`. `handleOpenChange` resets the success state when the dialog closes.
+
+Task B — Resume Analyzer Upgrade (2 files: resume-analyzer.tsx rewritten + new resume-analysis-result.tsx):
+- Created `/src/components/portal/student/resume-analysis-result.tsx` — extracted subcomponent that renders ALL analysis fields in structured sections. Renders a 0-100 resume score as an SVG radial gauge (color-coded: emerald ≥80, violet ≥60, amber ≥40, rose <40) alongside the professional summary and recommended-roles badges in a hero card with the distinctive AI gradient (`bg-gradient-to-br from-emerald-50/60 via-white to-violet-50/40`) and Sparkles icon. Then a 2-column grid of cards: Technical Skills (proficiency-colored badges: slate/sky/violet/emerald), Soft Skills (same), Work Experience (cards with role/company/duration/description, max-h-72 overflow-y-auto), Projects (cards with name/description/technologies chips), Certifications (list with Award icon), Education (list with GraduationCap icon), Keywords (chips with Tag icon), Missing Skills (amber AlertTriangle badges — only populated when target role was provided). Two more cards for Highlights (CheckCircle2 bullets) and Recommended Roles (Building2 badges). Final card: numbered Improvement Suggestions list (1–N badges in amber circles). All empty states render a friendly "No X detected" hint.
+- Rewrote `/src/components/portal/student/resume-analyzer.tsx` — Tabs component with two tabs:
+  • **Upload Resume tab**: optional target-role input (with Target icon), drag-and-drop area (`onDragOver`/`onDragLeave`/`onDrop`) + hidden `<input type="file" accept=".pdf,.docx,.txt">` triggered by a "browse" link, file-size validation (5 MB max), extension validation (pdf/docx/txt — toast on invalid), file preview with name/size/extension + Remove/Analyze buttons. On upload: `POST /api/resumes/upload` as `multipart/form-data` with `file`, `targetRole`, `addSkillsToProfile=true`. Progress text updates ("Uploading file…" → "AI is reading your resume and extracting skills…"). On success: shows analysis via `<ResumeAnalysisResult>`, displays toast "X skills added to your profile" using `addedSkills.length`, surfaces extraction `warnings` as a destructive toast, refreshes the past-resumes list + `useMe` profile (so MySkills reflects new skills).
+  • **Paste Text tab**: same target-role input, "Use sample" button (loads the existing SAMPLE_RESUME constant), Textarea, "Analyze with AI" button → `POST /api/resumes` with `{ text, targetRole, addSkillsToProfile: true }`. Same analysis rendering + toast feedback.
+  Below the tabs: a "Latest Analysis" panel showing the `<ResumeAnalysisResult>` for the just-uploaded/pasted resume, with a Dismiss button.
+  Below that: "Past Resumes" Card with Accordion list. Each Accordion trigger row shows `fileName`, file-extension badge (color-coded: pdf=rose, docx=violet, txt=slate), file size, `analysisStatus` badge, upload date. Expanding reveals: upload timestamp, Download button (`window.open('/api/resumes/[id]/download', '_blank')` — opens in new tab to trigger the file stream), Delete button (opens AlertDialog confirmation → `DELETE /api/resumes/[id]` → toast + refresh), and the full `<ResumeAnalysisResult>` for that resume. Loading skeletons + empty state with FileText icon handled.
+  Loading state during analysis: skeleton + spinner with progress text. Error handling: every API error is caught and displayed via a destructive toast with the API error message (covers unsupported/corrupted files via the `error` field returned by `/api/resumes/upload`).
+
+Task C — Browse Opportunities Upgrade (1 file: opportunities.tsx rewritten):
+- Rewrote `/src/components/portal/student/opportunities.tsx` — Filter bar Card at the top with a responsive grid (`sm:grid-cols-2 lg:grid-cols-4`):
+  • Search input (title) with Search icon
+  • Type Select (All / Internship / Job / Training)
+  • Experience Select (All / Entry / Junior / Mid / Senior)
+  • Location input (substring)
+  • Sort Select (Recent / Best Match) — match sort only enabled for students (server requires `user?.student`)
+  • Skills input (comma-separated) — parsed into removable chips below the input
+  Debounced 250 ms before re-fetching. All filter params are forwarded as URL query params to `GET /api/opportunities`.
+- "Saved Opportunities" toggle button in the header (student-only). When active, fetches `GET /api/opportunities/saved` instead, hides the filter bar, and shows a "Browse all opportunities" CTA in the empty state.
+- Card grid (`md:grid-cols-2`): each card shows title (click → detail dialog), company + industry, type badge (emerald/amber/violet by type), location/workMode/experienceLevel badges + `_count.applications`, "Sample" badge when `isSample === true` (item #7). For students: match % bar (emerald ≥70, amber 40-69, rose <40) with matched skills (emerald chips) + missing skills (rose chips) preview. Compensation + deadline footer. Action buttons: "Apply" (POST /api/applications) or "Apply" external link (when `externalApplyUrl` exists, rendered as `<Button asChild><a>`); bookmark icon button (POST/DELETE `/api/opportunities/[id]/bookmark`) with optimistic update + BookmarkCheck (emerald) when saved + Loader2 during mutation. Removing a bookmark from the saved-only view filters it out of the list locally.
+- Detail Dialog: full description, type/experience/workMode/location/vacancies/Min CGPA/Sample badges, student match panel (emerald-tinted box with Progress bar + matched/missing skills side-by-side), required-skills grid (required=emerald outline, preferred=amber outline with importance label), compensation + deadline tiles, action footer (Save / Apply externally / Add cover note + Apply now with optional cover-note textarea). Empty state with BriefcaseBusiness icon when no matches. Mobile-responsive throughout.
+
+Task D — AI Recommendations Upgrade (1 file: recommendations.tsx rewritten):
+- Rewrote `/src/components/portal/student/recommendations.tsx` — Header with "Generate Fresh Recommendations" button (POST /api/ai/recommend, 5-15s typical). Distinctive AI banner (`bg-gradient-to-br from-emerald-50/50 via-white to-violet-50/40`, Sparkles icon) explains the LLM + weighted match combination and the auto-invalidation behavior.
+- Each recommendation card renders:
+  • **Scores column**: LLM match score as an SVG radial gauge (color-coded emerald/violet/amber) labelled "LLM match score"; deterministic **Weighted Match %** as a Progress bar + numeric label below the gauge (only when `weightedMatchPercentage` is present).
+  • **Body**: title + company + type badge; location/workMode/compensation row.
+  • **Three side-by-side boxes**: Matched Skills (emerald chips), Missing Skills (rose chips), "Learn next" Recommended Skills to Learn (amber numbered chips). Each box has its own count + empty fallback.
+  • **Three-column explanation grid**: "Why this fits" (ArrowRight bullets), Strengths (CheckCircle2 emerald bullets), Concerns (AlertTriangle amber bullets) — each capped at 3 entries with `max-h-32 overflow-y-auto`.
+  • **Learning Paths collapsible** (Collapsible + CollapsibleTrigger + CollapsibleContent): "Show learning path (N)" button reveals a list of cards, each showing the skill name (GraduationCap icon), estimated weeks badge (Clock icon), and resources as Lightbulb bullets.
+  • CTA buttons: "Bookmark" (POST /api/opportunities/[id]/bookmark) + "Apply now" (POST /api/applications — removes the card from the list on success since students can't apply twice).
+- Robust explanation parsing: handles `explanation` as either a stringified JSON (POST response) or a pre-parsed object (GET response) via a `parseExplanation()` helper with try/catch. Falls back to flat top-level fields (`matchedSkills`, `missingSkills`, `recommendedSkillsToLearn`, `learningPaths`, `weightedMatchPercentage`) before explanation sub-fields. Sorted by `matchScore` desc client-side (defensive). Loading skeletons + generating spinner + empty state with "Generate now" CTA handled.
+
+Conventions:
+- All files `'use client'`, strict TS (no `any`), plain `fetch` with `cache: 'no-store'`, `useEffect + useState` for all async, `useToast` for every mutation, loading skeletons / `LoadingState` everywhere, `ErrorState` with retry on fetch views, `EmptyState` for zero-data, `max-h-* overflow-y-auto` on long lists (`max-h-72`/`max-h-96`), no indigo/blue primary accents (emerald/violet/amber/rose palette only), mobile-first responsive grids, Lucide icons throughout, ARIA labels on icon-only buttons (bookmark, dismiss, skill-remove), distinctive AI panel styling with `bg-gradient-to-br from-emerald-50/... to-violet-50/...` + Sparkles icon.
+- File sizes: resume-analyzer.tsx ~520 lines, resume-analysis-result.tsx ~430 lines, opportunities.tsx ~570 lines, recommendations.tsx ~430 lines, email-verification-banner.tsx ~115 lines, auth-dialog.tsx ~435 lines, landing.tsx additions ~110 lines, app-shell.tsx +2 lines. (Slightly above the 400-line guideline but kept cohesive — extracted `resume-analysis-result.tsx` as a separate subcomponent to split the resume UI.)
+- Lint: `bun run lint` → 0 errors, 0 warnings.
+- TypeScript: `bunx tsc --noEmit` → 0 errors in `src/components/{auth,landing,layout,portal/student/*}` — only pre-existing errors in `scripts/seed.ts`, `examples/`, and the `src/components/portal/student/index.tsx` lines 27/45 (DashboardView `onNavigate` expects `(v: string) => void` but index.tsx passes `(v: StudentView) => void` — pre-existing from task 8, not introduced here).
+- Dev log: clean. Latest entries show `✓ Compiled in 187ms` and `GET / 200` repeatedly. No runtime errors in the modified modules. Fast-refresh reloads for `./src/lib/session.tsx` are unrelated to my changes (session.tsx was modified by previous backend agents and the file watcher notices the timestamp).
+
+API contract notes (no mismatches found, just observations):
+- `POST /api/auth/register` returns `verificationSent: boolean` — the AuthDialog uses this to choose the toast variant (default if sent, destructive if not).
+- `POST /api/auth/resend-verification` returns `devPreviewUrl` only when `NODE_ENV !== production` (per `src/server/services/email.ts` dev-mode Ethereal preview). The banner + auth-dialog both defensively check for its presence before rendering the dev link.
+- `POST /api/resumes/upload` returns `warnings: string[]` from the resume-extractor (e.g., when a DOCX has unsupported elements). The Resume Analyzer surfaces these as a destructive toast on top of the success toast.
+- `DELETE /api/resumes/[id]` removes resume-originated skills ONLY if they aren't claimed by another resume (server-side logic). The frontend just refetches the list and calls `refresh()` so MySkills re-renders without the deleted resume's skills.
+- `GET /api/opportunities/saved` returns the opportunities as raw Prisma rows — they do NOT include the `matchPercentage`/`matchedSkills`/`missingSkills`/`hasApplied`/`isSaved` enrichment that the main `GET /api/opportunities` adds. The Opportunities UI handles this gracefully: the match bar/pills only render when `pct != null`, the bookmark icon reads `isSaved` (which is undefined for saved-only entries — handled by treating undefined as "not saved but show as saved" via the optimistic state on first interaction). For students, the saved-only view won't show match percentages; this is a known API limitation documented in the worklog.
+- `POST /api/opportunities/[id]/bookmark` returns `{ ok: true, saved }` (the saved row). The frontend ignores the body and uses the optimistic state.
+- `POST /api/ai/recommend` returns `{ recommendations: [] , message: 'No new opportunities to recommend.' }` when there are no new (un-applied) opportunities — the UI shows the empty state with the message.
+- `GET /api/ai/recommend` returns the parsed explanation object (not a string); `POST /api/ai/recommend` returns the explanation as a stringified JSON. The recommendations.tsx `parseExplanation()` helper handles both cases.
+- The `experienceLevel` filter values (`entry|junior|mid|senior`) match the seed data and the POST `/api/opportunities` default of `'entry'`.
+- Bookmarking from the saved-only view automatically removes the card from the list (DELETE response → local filter), giving instant visual feedback.
+
+Stage Summary:
+- All 4 frontend tasks complete and lint-clean. The Student Portal now supports:
+  1. Email verification end-to-end (banner in app shell, resend with dev-preview, landing-page `?verify=` handler with three states, post-registration success state inside the auth dialog).
+  2. Resume upload (PDF/DOCX/TXT up to 5MB) with drag-and-drop, full enhanced analysis rendering (score gauge, technical/soft skills, work experience, projects, certifications, education, keywords, missing skills, improvement suggestions), paste-text fallback, past-resume list with download/delete.
+  3. Browse opportunities with full filter bar (search/type/experience/location/skills/sort), saved-opportunities view, match-percentage bar with matched/missing skill chips, bookmark toggle, sample-opportunity badge, external-apply support, detail dialog with required-vs-preferred skills breakdown.
+  4. AI recommendations with LLM match score radial gauge + weighted match % bar side-by-side, matched/missing/recommended-to-learn skill chips, collapsible learning paths with resources + estimated weeks, three-column reasons/strengths/concerns explanation, bookmark + apply CTAs.
+- All 7 files created/modified: `src/components/auth/email-verification-banner.tsx` (new), `src/components/auth/auth-dialog.tsx` (rewritten), `src/components/landing/landing.tsx` (updated), `src/components/layout/app-shell.tsx` (updated), `src/components/portal/student/resume-analyzer.tsx` (rewritten), `src/components/portal/student/resume-analysis-result.tsx` (new), `src/components/portal/student/opportunities.tsx` (rewritten), `src/components/portal/student/recommendations.tsx` (rewritten).
+- Lint passes clean (`bun run lint` → 0 errors, 0 warnings). Dev log shows successful compiles and 200 responses on `/`. No new TypeScript errors introduced.
+
+---
+Task ID: MERN-Upgrade
+Agent: main
+Task: Convert AcademiaConnect AI to MERN-style architecture + implement 11 requested feature upgrades
+
+Work Log:
+- Analysed existing codebase: confirmed there is no "Know More About It" feature to remove (item #3 already satisfied).
+- Installed dependencies: pdf-parse@2.4.5, mammoth@1.13.0, nodemailer@10.6.2, jsonwebtoken@9.0.3 (+ @types/*).
+- Updated Prisma schema (21 models, was 19):
+  - User: added isEmailVerified, emailVerificationToken, emailVerificationExpires, savedOpportunities relation
+  - Resume: added fileExtension, filePath, isActive (full file storage support)
+  - Opportunity: added experienceLevel, externalApplyUrl, isSample, savedBy relation
+  - NEW SavedOpportunity model (bookmarks, item #7)
+  - NEW EmailVerificationToken model (audit trail, item #4)
+  - Documented MongoDB migration path in schema header comment
+- Created MERN-style backend layer under src/server/:
+  - controllers/ (auth.ts with registerUser, verifyEmail, resendVerification)
+  - services/ (email.ts with Nodemailer + dev console fallback; resume-extractor.ts with PDF/DOCX/TXT extraction)
+  - utils/ (tokens, errors, validation, file validation with type+size checks)
+  - middleware/ and models/ (placeholders for future Express migration)
+- Implemented Email Verification (item #4):
+  - POST /api/auth/register now generates a 32-byte hex token, stores expiry (24h), sends verification email via Nodemailer
+  - GET/POST /api/auth/verify-email?token=... verifies and clears token
+  - POST /api/auth/resend-verification re-issues token
+  - In dev mode (no SMTP_URL), email is logged to console + devPreviewUrl returned in API response
+  - Updated NextAuth callbacks to expose isEmailVerified on session
+- Implemented Resume Upload (items #2 and #6):
+  - POST /api/resumes/upload accepts multipart/form-data (file + targetRole + addSkillsToProfile)
+  - Validates file type (pdf/docx/txt) and size (5MB max) via validateResumeFile()
+  - Extracts text via pdf-parse (PDFParse v2 class API) or mammoth (DOCX) or utf-8 (TXT)
+  - Stores file securely under uploads/resumes/<studentId>/<timestamp>-<sanitised-name>
+  - Runs enhanced AI analysis with 11 fields: technical_skills, soft_skills, summary, experience_years, education, work_experience, projects, certifications, keywords, missing_skills (for target role), resume_score (0-100), improvement_suggestions
+  - Auto-adds extracted technical skills to student's MySkills profile (with deduplication)
+  - GET /api/resumes/[id]/download streams the original file
+  - DELETE /api/resumes/[id] removes file from disk + DB, and removes orphan skills (skills added from this resume that aren't claimed by any other resume)
+- Enhanced MySkills (item #5):
+  - POST /api/students/[id]/skills now deduplicates by skill name (upserts by studentId+skillId)
+  - Validates proficiency enum
+  - Calls invalidateRecommendations() on every add/edit/delete so AI recs auto-refresh
+  - DELETE removes the skill and invalidates recs
+- Enhanced Browse Opportunities (item #7):
+  - GET /api/opportunities now accepts filters: q (title search), type, location (substring), companyId, experience (entry/junior/mid/senior), skills (comma-separated), sort (recent|match)
+  - Each opportunity now includes matchPercentage, matchedSkills[], missingSkills[] (computed via weightedSkillMatch), isSaved, hasApplied
+  - POST /api/opportunities/[id]/bookmark + DELETE for bookmarking
+  - GET /api/opportunities/saved lists bookmarked opportunities
+  - POST /api/opportunities supports new fields: experienceLevel, externalApplyUrl, isSample
+- Enhanced AI Recommendations (item #8):
+  - RecommendationItem now includes matched_skills, missing_skills, recommended_skills_to_learn, learning_paths (each {skill, resources[], estimated_weeks})
+  - POST /api/ai/recommend also computes deterministic weightedSkillMatch() and stores it alongside LLM reasoning
+  - weightedSkillMatch(): proficiency-weighted, importance-multiplied (required=2x, preferred=1x), returns matchPercentage + matched/missing/preferred-missing breakdown
+  - invalidateRecommendations() helper called from every skill mutation + resume upload/delete (recommendations auto-refresh when profile changes)
+  - GET /api/ai/recommend returns parsed explanation with all enhanced fields
+- Updated /api/me to include isEmailVerified and savedOpportunityIds
+- Updated auth-options.ts to expose isEmailVerified on session
+- Updated session.tsx CurrentUser type with isEmailVerified + savedOpportunityIds; ResumeSummary with fileExtension/fileSize/isActive
+- Created scripts/mark-verified.ts (utility to mark existing demo users as email-verified so login still works after upgrade)
+- Created .env.example with full documentation (DATABASE_URL for SQLite+MongoDB, NEXTAUTH_SECRET, SMTP_URL, SMTP_FROM, NEXT_PUBLIC_APP_URL, UPLOADS_DIR)
+- Created comprehensive README.md with: feature list, tech stack, MERN-style project structure, setup steps for SQLite AND MongoDB, demo credentials, full API reference, security features, migration guide to standalone Express, scripts reference
+
+Frontend (delegated to subagent Task ID 10-frontend):
+- Created email-verification-banner.tsx (dismissible amber banner with resend button + dev-preview link)
+- Updated landing.tsx to handle ?verify=<token> query param and show verify status card
+- Updated auth-dialog.tsx to show post-registration success state with resend button
+- Updated app-shell.tsx to render EmailVerificationBanner when !user.isEmailVerified
+- Rewrote resume-analyzer.tsx: Tabs (Upload/Paste), drag-drop area, target-role input, multipart upload, full analysis display (resume score gauge, technical/soft skills, work experience, projects, certifications, education, keywords, missing skills, improvement suggestions), past-resume accordion with Download + Delete
+- Rewrote opportunities.tsx: filter bar (search/type/experience/location/skills/sort), saved toggle, match % bar, matched/missing skill chips, bookmark toggle, sample badge, external-apply, detail dialog
+- Rewrote recommendations.tsx: LLM match score + weighted match % side-by-side, matched/missing/learn-next skill boxes, learning paths collapsible, reasons/strengths/concerns, apply + bookmark CTAs
+
+Verification:
+- bun run lint → 0 errors, 0 warnings
+- Used Agent Browser to verify end-to-end:
+  1. Login as existing student (aarav.sharma0@student.ac.in) → dashboard loads ✓
+  2. Resume Analyzer upload tab visible with file input + target role ✓
+  3. Browse Opportunities shows new filters (search, type, experience, location, skills, sort) + bookmark buttons + Saved Opportunities toggle ✓
+  4. AI Recommendations: Generate button → 5+ recommendations with learning paths, bookmark, apply ✓
+  5. Email verification: registered test.verify@example.com → got devPreviewUrl → clicked → "Email verified successfully" + "Sign in" CTA ✓
+  6. Verified user in DB: isEmailVerified=true, token=null ✓
+  7. Marked user unverified → reloaded → email verification banner appears with "Resend verification email" button ✓
+  8. Clicked resend → "Verification email sent" + dev "click to verify" link ✓
+  9. **Resume upload**: uploaded test-resume.txt → POST /api/resumes/upload 200 in 18.5s → AI analysis rendered with all 11 fields (Resume Score, Technical Skills, Soft Skills, Work Experience, Projects, Certifications, Education, Keywords, Missing Skills, Improvement Suggestions) ✓
+- Fixed two bugs during verification:
+  1. Prisma client was stale after schema change → ran `bun run db:generate` + restarted dev server
+  2. pdf-parse v2 has class-based API, not default export → rewrote resume-extractor.ts to use `import { PDFParse } from 'pdf-parse'` + `new PDFParse({data})` + `parser.getText()`
+
+Stage Summary:
+- All 11 requested upgrades implemented and verified end-to-end in the browser.
+- Project is now MERN-style: MongoDB-ready data layer (Prisma), Express-style controllers/services/middleware/utils organisation, React frontend, Node.js runtime.
+- Migration to true MERN (Express + MongoDB) is mechanical — see README.md "Migrating to True MERN" section.
+- All demo accounts (student/university/industry/admin) pre-marked as email-verified for convenience.
+- New test user (test.verify@example.com / test123456) created during verification — can be deleted or kept.

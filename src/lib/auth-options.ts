@@ -56,12 +56,14 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           name: user.fullName,
           role: user.role,
+          isEmailVerified: user.isEmailVerified,
           profile,
         } as unknown as {
           id: string
           email: string
           name: string
           role: string
+          isEmailVerified: boolean
           profile: Record<string, unknown> | null
         }
       },
@@ -75,11 +77,13 @@ export const authOptions: NextAuthOptions = {
           email: string
           name: string
           role: string
+          isEmailVerified: boolean
           profile: Record<string, unknown> | null
         }
         token.id = u.id
         token.role = u.role
         token.profile = u.profile
+        token.isEmailVerified = u.isEmailVerified
       }
       return token
     },
@@ -88,6 +92,7 @@ export const authOptions: NextAuthOptions = {
         ;(session.user as { id?: string }).id = token.id as string
         ;(session.user as { role?: string }).role = token.role as string
         ;(session.user as { profile?: unknown }).profile = token.profile
+        ;(session.user as { isEmailVerified?: boolean }).isEmailVerified = token.isEmailVerified as boolean
       }
       return session
     },

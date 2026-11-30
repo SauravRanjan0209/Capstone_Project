@@ -2,33 +2,99 @@ import { llmJson, llmText } from './llm'
 import { db } from '@/lib/db'
 
 // ============================================================================
-// 1. RESUME ANALYSIS
+// 1. RESUME ANALYSIS (enhanced for MERN upgrade)
 //    Extracts structured skills + summary from free-form resume text.
+//    Supports optional target-role for missing-skills + resume-score.
 // ============================================================================
 
+export interface ResumeTechnicalSkill {
+  name: string
+  proficiency: 'beginner' | 'intermediate' | 'advanced' | 'expert'
+  evidence: string
+}
+export interface ResumeSoftSkill {
+  name: string
+  proficiency: 'beginner' | 'intermediate' | 'advanced' | 'expert'
+  evidence: string
+}
+export interface ResumeEducation {
+  degree: string
+  institution: string
+  year: string
+}
+export interface ResumeExperience {
+  role: string
+  company: string
+  duration: string
+  description: string
+}
+export interface ResumeProject {
+  name: string
+  description: string
+  technologies: string[]
+}
+export interface ResumeCertification {
+  name: string
+  issuer: string
+  year: string
+}
+
 export interface ResumeAnalysisResult {
-  skills: Array<{ name: string; proficiency: 'beginner' | 'intermediate' | 'advanced' | 'expert'; evidence: string }>
+  // legacy (kept for back-compat)
+  skills: ResumeTechnicalSkill[]
   summary: string
   experience_years: number
-  education: Array<{ degree: string; institution: string; year: string }>
+  education: ResumeEducation[]
   highlights: string[]
   recommended_roles: string[]
+  // enhanced (MERN)
+  technical_skills: ResumeTechnicalSkill[]
+  soft_skills: ResumeSoftSkill[]
+  work_experience: ResumeExperience[]
+  projects: ResumeProject[]
+  certifications: ResumeCertification[]
+  keywords: string[]
+  missing_skills: string[]
+  resume_score: number
+  improvement_suggestions: string[]
 }
 
 const RESUME_SYSTEM = `You are an expert technical recruiter and resume parser.
-Given the plain-text content of a student's resume, extract structured information.
+Given the plain-text content of a candidate's resume, extract structured information.
 Respond with ONLY a valid JSON object, no markdown, no explanation.`
 
-export async function analyzeResume(resumeText: string): Promise<ResumeAnalysisResult> {
+export async function analyzeResume(
+  resumeText: string,
+  options: { targetRole?: string; existingSkills?: string[] } = {}
+): Promise<ResumeAnalysisResult> {
+  const target = options.targetRole?.trim()
+  const existing = options.existingSkills || []
+  const targetSection = target
+    ? `\nThe candidate is targeting the role: "${target}". Identify missing_skills (technical skills typically required for this role but absent from the resume). Compute resume_score (0-100) as a holistic assessment of the resume quality for this target role.`
+    : '\nCompute resume_score (0-100) as a holistic assessment of the resume quality.'
+
   const userPrompt = `Analyze this resume text and respond with JSON of the shape:
 {
-  "skills": [{ "name": "string", "proficiency": "beginner|intermediate|advanced|expert", "evidence": "short reason" }],
+  "technical_skills": [{ "name": "string", "proficiency": "beginner|intermediate|advanced|expert", "evidence": "short reason" }],
+  "soft_skills": [{ "name": "string", "proficiency": "beginner|intermediate|advanced|expert", "evidence": "short reason" }],
   "summary": "2-3 sentence professional summary",
   "experience_years": number,
   "education": [{ "degree": "", "institution": "", "year": "" }],
-  "highlights": ["string", "..."],
-  "recommended_roles": ["string", "..."]
+  "work_experience": [{ "role": "", "company": "", "duration": "", "description": "" }],
+  "projects": [{ "name": "", "description": "", "technologies": [""] }],
+  "certifications": [{ "name": "", "issuer": "", "year": "" }],
+  "keywords": ["string"],
+  "highlights": ["string"],
+  "recommended_roles": ["string"],
+  "missing_skills": ["string"],
+  "resume_score": 0-100,
+  "improvement_suggestions": ["string"]
 }
+
+${targetSection}
+
+The candidate's existing MySkills profile contains: ${existing.length > 0 ? existing.join(', ') : '(no existing skills)'}.
+Provide at least 3 improvement_suggestions (concrete, actionable). missing_skills should list technical skills relevant to the target role (or to the recommended_roles if no target) that are NOT present in technical_skills.
 
 Resume text:
 """
@@ -39,7 +105,19 @@ ${resumeText.slice(0, 8000)}
   if (!res.ok || !res.data) {
     throw new Error(res.error || 'Resume analysis failed')
   }
-  return res.data
+  const data = res.data
+  // Back-compat: ensure `skills` alias exists
+  if (!data.skills && data.technical_skills) data.skills = data.technical_skills
+  if (!data.technical_skills && data.skills) data.technical_skills = data.skills
+  // Sanitize arrays
+  data.missing_skills = Array.isArray(data.missing_skills) ? data.missing_skills : []
+  data.improvement_suggestions = Array.isArray(data.improvement_suggestions) ? data.improvement_suggestions : []
+  data.keywords = Array.isArray(data.keywords) ? data.keywords : []
+  data.soft_skills = Array.isArray(data.soft_skills) ? data.soft_skills : []
+  data.work_experience = Array.isArray(data.work_experience) ? data.work_experience : []
+  data.projects = Array.isArray(data.projects) ? data.projects : []
+  data.certifications = Array.isArray(data.certifications) ? data.certifications : []
+  return data
 }
 
 // ============================================================================
@@ -146,6 +224,8 @@ Include only gaps for skills the student is missing or under-qualified in.`
 // ============================================================================
 // 4. INTERNSHIP RECOMMENDATION
 //    Ranks eligible internships for a student and explains why.
+//    Enhanced (MERN): returns matched_skills, missing_skills,
+//    recommended_skills_to_learn, learning_paths.
 // ============================================================================
 
 export interface RecommendationItem {
@@ -154,10 +234,16 @@ export interface RecommendationItem {
   reasons: string[]
   strengths: string[]
   concerns: string[]
+  // enhanced (MERN)
+  matched_skills: string[]      // skills the student has that the job wants
+  missing_skills: string[]      // skills the job wants that the student lacks
+  recommended_skills_to_learn: string[]  // missing skills prioritised for this role
+  learning_paths: Array<{ skill: string; resources: string[]; estimated_weeks: number }>
 }
 
-const REC_SYSTEM = `You are an intelligent internship recommender.
+const REC_SYSTEM = `You are an intelligent internship and job recommender.
 Match a student profile against a set of opportunities, ranking them by fit.
+For each recommendation, identify the matched skills, missing skills, and a learning path.
 Respond with ONLY a valid JSON array.`
 
 export async function recommendInternships(
@@ -192,7 +278,13 @@ Respond with a JSON array (top matches first):
     "match_score": 0-100,
     "reasons": ["short why-fit reasons"],
     "strengths": ["where student exceeds requirements"],
-    "concerns": ["where student falls short"]
+    "concerns": ["where student falls short"],
+    "matched_skills": ["skill names from the opportunity's requiredSkills that the student already has"],
+    "missing_skills": ["skill names from the opportunity's requiredSkills that the student does NOT have"],
+    "recommended_skills_to_learn": ["top 3 missing skills the student should learn first for this role"],
+    "learning_paths": [
+      { "skill": "<one of the missing skills>", "resources": ["book/course/tutorial names"], "estimated_weeks": number }
+    ]
   }
 ]
 Include at most 8 opportunities. Only include opportunities with match_score >= 40.`
@@ -324,4 +416,90 @@ Do not invent facts about the user that weren't provided.`
 export async function getSkillDictionary(): Promise<Array<{ id: string; name: string; category: string | null }>> {
   const skills = await db.skill.findMany({ select: { id: true, skillName: true, category: true } })
   return skills.map((s) => ({ id: s.id, name: s.skillName, category: s.category }))
+}
+
+// ============================================================================
+// Weighted skill-matching algorithm (deterministic, no LLM).
+// Used as a fast pre-filter and as a transparent match % that the UI can
+// show alongside the LLM's qualitative reasons. Satisfies item #8.
+// ============================================================================
+
+const PROFICIENCY_WEIGHT: Record<string, number> = {
+  beginner: 1,
+  intermediate: 2,
+  advanced: 3,
+  expert: 4,
+}
+
+export interface WeightedMatchResult {
+  opportunityId: string
+  matchPercentage: number         // 0-100
+  matchedSkills: string[]         // student has these
+  missingSkills: string[]         // student lacks these (required)
+  missingPreferred: string[]      // student lacks these (preferred, lower weight)
+  matchBreakdown: Array<{ skill: string; importance: string; weight: number; has: boolean; contribution: number }>
+}
+
+export function weightedSkillMatch(
+  studentSkills: Array<{ name: string; proficiency: string }>,
+  opportunity: {
+    id: string
+    requiredSkills: Array<{ name: string; importance: string; weight?: number }>
+  }
+): WeightedMatchResult {
+  const studentSet = new Map<string, number>()
+  for (const s of studentSkills) {
+    studentSet.set(s.name.toLowerCase(), PROFICIENCY_WEIGHT[s.proficiency] || 1)
+  }
+
+  let totalWeight = 0
+  let earnedWeight = 0
+  const matchedSkills: string[] = []
+  const missingSkills: string[] = []
+  const missingPreferred: string[] = []
+  const breakdown: WeightedMatchResult['matchBreakdown'] = []
+
+  for (const rs of opportunity.requiredSkills) {
+    const w = rs.weight ?? 1.0
+    const importanceMultiplier = rs.importance === 'required' ? 2.0 : 1.0
+    const effectiveWeight = w * importanceMultiplier
+    totalWeight += effectiveWeight
+
+    const has = studentSet.has(rs.name.toLowerCase())
+    let contribution = 0
+    if (has) {
+      contribution = effectiveWeight
+      earnedWeight += contribution
+      matchedSkills.push(rs.name)
+    } else if (rs.importance === 'required') {
+      missingSkills.push(rs.name)
+    } else {
+      missingPreferred.push(rs.name)
+    }
+    breakdown.push({ skill: rs.name, importance: rs.importance, weight: w, has, contribution })
+  }
+
+  const matchPercentage = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 0
+  return {
+    opportunityId: opportunity.id,
+    matchPercentage,
+    matchedSkills,
+    missingSkills,
+    missingPreferred,
+    matchBreakdown: breakdown,
+  }
+}
+
+// ============================================================================
+// Recommendation invalidation helper (item #8: "Ensure recommendations update
+// whenever the user adds, edits or removes skills or uploads a new resume").
+// Call this from any mutation that changes the student's skill profile.
+// ============================================================================
+
+export async function invalidateRecommendations(studentId: string): Promise<void> {
+  try {
+    await db.recommendation.deleteMany({ where: { studentId } })
+  } catch (e) {
+    console.error('[invalidateRecommendations] failed:', e)
+  }
 }

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Landing } from '@/components/landing/landing'
+import { EmailVerificationBanner } from '@/components/auth/email-verification-banner'
 
 export type PortalView =
   // student
@@ -210,6 +211,7 @@ export function AppShell({
 
         {/* Main content */}
         <main className="flex-1 min-w-0">
+          {!user.isEmailVerified && <EmailVerificationBanner />}
           <div className="hidden md:flex h-14 items-center justify-between px-6 border-b bg-background">
             <div>
               <p className="text-sm font-semibold">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,12 +9,62 @@ import {
   GraduationCap, Building2, Briefcase, ShieldCheck, Brain, LineChart,
   FileText, Target, Sparkles, ArrowRight, CheckCircle2, TrendingUp,
   Network, Bot, BarChart3, Layers, Users, Zap,
+  Loader2, XCircle, MailCheck, AlertTriangle,
 } from 'lucide-react'
+
+type VerifyState =
+  | { status: 'idle' }
+  | { status: 'verifying'; token: string }
+  | { status: 'success'; email?: string; message?: string }
+  | { status: 'error'; error: string }
 
 export function Landing() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login')
   const [authRole, setAuthRole] = useState<'student' | 'university' | 'industry'>('student')
+  const [verify, setVerify] = useState<VerifyState>({ status: 'idle' })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    const token = url.searchParams.get('verify')
+    if (!token) return
+    // Clean the URL so a refresh doesn't re-trigger verification
+    url.searchParams.delete('verify')
+    window.history.replaceState({}, document.title, url.toString())
+    let cancelled = false
+    void (async () => {
+      // Set verifying state inside the async function (avoids synchronous setState in effect body)
+      if (cancelled) return
+      setVerify({ status: 'verifying', token })
+      try {
+        const res = await fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`, {
+          cache: 'no-store',
+        })
+        const data = await res.json().catch(() => ({}))
+        if (cancelled) return
+        if (!res.ok || data.ok === false) {
+          setVerify({
+            status: 'error',
+            error: data.error || 'Verification link is invalid or has expired.',
+          })
+          return
+        }
+        setVerify({
+          status: 'success',
+          email: data.email,
+          message: data.message,
+        })
+      } catch (e) {
+        if (cancelled) return
+        setVerify({
+          status: 'error',
+          error: e instanceof Error ? e.message : 'Network error during verification.',
+        })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   const openAuth = (tab: 'login' | 'register', role?: 'student' | 'university' | 'industry') => {
     setAuthTab(tab)
@@ -65,6 +115,65 @@ export function Landing() {
           </div>
         </div>
       </header>
+
+      {/* Email verification status card */}
+      {verify.status !== 'idle' && (
+        <div className="container mx-auto px-4 pt-4">
+          <Card
+            className={
+              verify.status === 'success'
+                ? 'border-emerald-300 bg-emerald-50/70'
+                : verify.status === 'error'
+                  ? 'border-rose-300 bg-rose-50/70'
+                  : 'border-amber-300 bg-amber-50/70'
+            }
+          >
+            <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div
+                className={
+                  'shrink-0 rounded-md p-2 ' +
+                  (verify.status === 'success'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : verify.status === 'error'
+                      ? 'bg-rose-100 text-rose-700'
+                      : 'bg-amber-100 text-amber-700')
+                }
+              >
+                {verify.status === 'verifying' && <Loader2 className="h-5 w-5 animate-spin" />}
+                {verify.status === 'success' && <MailCheck className="h-5 w-5" />}
+                {verify.status === 'error' && <XCircle className="h-5 w-5" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold">
+                  {verify.status === 'verifying' && 'Verifying your email…'}
+                  {verify.status === 'success' && 'Email verified successfully'}
+                  {verify.status === 'error' && 'Verification failed'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {verify.status === 'verifying' && 'Please wait while we confirm your email address.'}
+                  {verify.status === 'success' &&
+                    (verify.email
+                      ? `Your email ${verify.email} is now verified. You can sign in to access your dashboard.`
+                      : verify.message || 'You can now sign in to access your dashboard.')}
+                  {verify.status === 'error' && verify.error}
+                </p>
+              </div>
+              {verify.status === 'success' && (
+                <Button size="sm" onClick={() => openAuth('login')}>
+                  Sign in
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Button>
+              )}
+              {verify.status === 'error' && (
+                <Button size="sm" variant="outline" onClick={() => openAuth('register')}>
+                  <AlertTriangle className="mr-1.5 h-3.5 w-3.5" />
+                  Resend from sign-up
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Hero */}
       <section className="relative overflow-hidden">

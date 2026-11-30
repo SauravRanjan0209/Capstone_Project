@@ -17,8 +17,11 @@ export interface StudentSkill {
 export interface ResumeSummary {
   id: string
   fileName: string
+  fileExtension?: string
+  fileSize?: number
   analysisStatus: string
   uploadedAt: string
+  isActive?: boolean
 }
 
 export interface StudentProfile {
@@ -71,9 +74,11 @@ export interface CurrentUser {
   email: string
   name: string
   role: Role
+  isEmailVerified: boolean
   student?: StudentProfile
   university?: UniversityProfile
   industryUser?: IndustryUserProfile
+  savedOpportunityIds?: string[]
 }
 
 // ---------------- Session bridge ----------------
