@@ -134,9 +134,6 @@ export function DashboardView({ onNavigate }: { onNavigate?: (v: string) => void
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => goTo('student-opportunities')}>
-            <ClipboardList className="h-4 w-4" /> Browse opportunities
-          </Button>
           <Button size="sm" onClick={() => goTo('student-recommendations')}>
             <Sparkles className="h-4 w-4" /> AI Recommendations
           </Button>
@@ -169,7 +166,7 @@ export function DashboardView({ onNavigate }: { onNavigate?: (v: string) => void
                 description="Browse open internships and jobs, then apply with one click."
                 icon={ClipboardList}
                 action={
-                  <Button size="sm" onClick={() => goTo('student-opportunities')}>
+                  <Button size="sm" onClick={() => goTo('student-recommendations')}>
                     Find opportunities
                   </Button>
                 }

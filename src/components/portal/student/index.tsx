@@ -5,7 +5,6 @@ import { DashboardView } from './dashboard'
 import { ProfileView } from './profile'
 import { SkillsView } from './skills'
 import { ResumeAnalyzerView } from './resume-analyzer'
-import { OpportunitiesView } from './opportunities'
 import { RecommendationsView } from './recommendations'
 import { ApplicationsView } from './applications'
 import { SkillGapView } from './skill-gap'
@@ -31,8 +30,6 @@ export function StudentPortal({
       return <SkillsView />
     case 'student-resume':
       return <ResumeAnalyzerView />
-    case 'student-opportunities':
-      return <OpportunitiesView />
     case 'student-recommendations':
       return <RecommendationsView />
     case 'student-applications':

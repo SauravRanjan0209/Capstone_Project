@@ -22,7 +22,7 @@ import { EmailVerificationBanner } from '@/components/auth/email-verification-ba
 export type PortalView =
   // student
   | 'student-dashboard' | 'student-profile' | 'student-skills' | 'student-resume' | 'student-recommendations'
-  | 'student-applications' | 'student-opportunities' | 'student-skillgap' | 'student-assistant'
+  | 'student-applications' | 'student-skillgap' | 'student-assistant'
   // university
   | 'uni-dashboard' | 'uni-departments' | 'uni-courses' | 'uni-subjects' | 'uni-mapping' | 'uni-students'
   // industry
@@ -42,7 +42,6 @@ const ROLE_NAV: Record<string, NavItem[]> = {
     { id: 'student-profile', label: 'My Profile', icon: User },
     { id: 'student-skills', label: 'My Skills', icon: Layers },
     { id: 'student-resume', label: 'Resume Analyzer', icon: FileText },
-    { id: 'student-opportunities', label: 'Browse Opportunities', icon: BriefcaseBusiness },
     { id: 'student-recommendations', label: 'AI Recommendations', icon: Sparkles },
     { id: 'student-applications', label: 'My Applications', icon: ClipboardList },
     { id: 'student-skillgap', label: 'Skill Gap Analysis', icon: Target },

@@ -3,7 +3,7 @@
 
 export type StudentView =
   | 'student-dashboard' | 'student-profile' | 'student-skills' | 'student-resume'
-  | 'student-recommendations' | 'student-applications' | 'student-opportunities'
+  | 'student-recommendations' | 'student-applications'
   | 'student-skillgap' | 'student-assistant'
 
 export type UniversityView =
