@@ -41,6 +41,7 @@ export async function POST(req: Request) {
   // Use the model's predicted_role as the target role if none was provided.
   const effectiveTargetRole = targetRole || modelData?.predicted_role || undefined
   let analysis
+  let llmAvailable = true
   try {
     analysis = await analyzeResume(text, {
       targetRole: effectiveTargetRole,
@@ -48,13 +49,14 @@ export async function POST(req: Request) {
     })
   } catch (e) {
     console.error('[ai/resume] LLM analysis failed:', e)
+    llmAvailable = false
     // If the LLM fails but the Python model succeeded, return the model's output alone
     if (modelData) {
       const fallbackAnalysis = {
         skills: modelData.skills.map((name) => ({ name, proficiency: 'intermediate' as const, evidence: 'Extracted by custom ML model' })),
         technical_skills: modelData.skills.map((name) => ({ name, proficiency: 'intermediate' as const, evidence: 'Extracted by custom ML model' })),
         soft_skills: [],
-        summary: `Predicted role: ${modelData.predicted_role} (${(modelData.role_confidence * 100).toFixed(0)}% confidence). Predicted level: ${modelData.predicted_level}.`,
+        summary: `Predicted role: ${modelData.predicted_role} (${(modelData.role_confidence * 100).toFixed(0)}% confidence). Predicted level: ${modelData.predicted_level} (${(modelData.level_confidence * 100).toFixed(0)}% confidence). Estimated ${modelData.years_experience} years of experience. LLM deep analysis was unavailable — showing custom ML model output only.`,
         experience_years: modelData.years_experience,
         education: modelData.education,
         work_experience: [],
@@ -64,8 +66,10 @@ export async function POST(req: Request) {
         highlights: [],
         recommended_roles: modelData.role_top3.map(([r]) => r),
         missing_skills: [],
-        resume_score: 0,
-        improvement_suggestions: ['LLM analysis was unavailable. Custom ML model output shown.'],
+        resume_score: Math.min(100, Math.round(modelData.role_confidence * 100 + modelData.skills.length * 2)),
+        improvement_suggestions: [
+          'LLM deep analysis was unavailable. To get improvement suggestions, missing skills, and a detailed resume score, configure the Z.ai SDK by creating a .z-ai-config file (see .z-ai-config.example).',
+        ],
       }
       const resume = await db.resume.create({
         data: {
@@ -87,9 +91,14 @@ export async function POST(req: Request) {
         analysis: fallbackAnalysis,
         modelPrediction: modelData,
         modelAvailable: true,
+        llmAvailable: false,
       })
     }
-    return NextResponse.json({ error: 'Resume analysis failed' }, { status: 500 })
+    return NextResponse.json({
+      error: 'Resume analysis failed: neither the LLM nor the custom Python ML model is available. ' +
+        'To fix: (1) create a .z-ai-config file with your Z.ai API credentials (see .z-ai-config.example), ' +
+        'and/or (2) start the Python model service on port 8001.',
+    }, { status: 503 })
   }
 
   // ── 3. Merge: prefer LLM skills, but include model's skills as a supplement ──
@@ -167,6 +176,7 @@ export async function POST(req: Request) {
     analysis: mergedAnalysis,
     modelPrediction: modelData,
     modelAvailable: !!modelData,
+    llmAvailable,
     addedSkills,
   })
 }

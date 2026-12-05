@@ -11,8 +11,26 @@ export async function getZAI(): Promise<ZAI> {
     return zaiInstance
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    zaiInitError = `ZAI SDK init failed: ${msg}`
+    zaiInitError = `LLM_UNAVAILABLE: The Z.ai SDK could not initialize (${msg}). ` +
+      `To enable LLM features (resume analysis, recommendations, skill gap), create a ` +
+      `.z-ai-config file in your project root with your Z.ai API credentials. ` +
+      `See .z-ai-config.example for the format. ` +
+      `The app will still work without the LLM — the custom Python ML model ` +
+      `(port 8001) handles skill extraction and role classification independently.`
     throw new Error(zaiInitError)
+  }
+}
+
+/**
+ * Check if the LLM is available (config file exists and SDK initialised).
+ * Use this to decide whether to attempt LLM calls or skip them.
+ */
+export async function isLlmAvailable(): Promise<boolean> {
+  try {
+    await getZAI()
+    return true
+  } catch {
+    return false
   }
 }
 

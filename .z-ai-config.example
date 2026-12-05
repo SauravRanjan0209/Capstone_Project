@@ -1,0 +1,28 @@
+// ============================================================================
+// z-ai-web-dev-sdk configuration file (EXAMPLE)
+// ============================================================================
+// The z-ai-web-dev-sdk requires a config file named `.z-ai-config` (no extension)
+// containing a JSON object with `baseUrl` and `apiKey` at minimum.
+//
+// The SDK searches for this file in these locations (in order):
+//   1. {project_root}/.z-ai-config        ← create it HERE for your project
+//   2. {home_directory}/.z-ai-config
+//   3. /etc/.z-ai-config
+//
+// SETUP:
+//   1. Copy this file:  cp .z-ai-config.example .z-ai-config
+//   2. Replace the placeholder values below with your real Z.ai API credentials
+//   3. NEVER commit .z-ai-config to git (it's already in .gitignore)
+//
+// To get your API credentials, visit: https://z.ai
+// ============================================================================
+
+{
+  "baseUrl": "https://internal-api.z.ai/v1",
+  "apiKey": "YOUR_ZAI_API_KEY_HERE",
+  "chatId": "YOUR_CHAT_ID_HERE",
+  "userId": "YOUR_USER_ID_HERE",
+  "token": "YOUR_JWT_TOKEN_HERE",
+  "stage": "default",
+  "diskRetire": true
+}

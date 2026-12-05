@@ -46,6 +46,8 @@ interface UploadResponse {
   addedSkills?: string[]
   warnings?: string[]
   error?: string
+  modelAvailable?: boolean
+  llmAvailable?: boolean
 }
 
 const MAX_SIZE = 5 * 1024 * 1024 // 5MB
@@ -177,7 +179,15 @@ export function ResumeAnalyzerView() {
       }
       setResult(data.analysis || null)
       const addedCount = data.addedSkills?.length || 0
-      if (addedCount > 0) {
+
+      // Show a notice if the LLM was unavailable but the Python model succeeded
+      if (data.llmAvailable === false && data.modelAvailable === true) {
+        toast({
+          title: 'Analysis complete (limited mode)',
+          description: 'The custom ML model extracted your skills and predicted your role. LLM deep analysis (improvement suggestions, missing skills) was unavailable — see .z-ai-config.example to enable it.',
+          variant: 'default',
+        })
+      } else if (addedCount > 0) {
         toast({
           title: 'Analysis complete',
           description: `${addedCount} skill${addedCount === 1 ? '' : 's'} added to your profile.`,

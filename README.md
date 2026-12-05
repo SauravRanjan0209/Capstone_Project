@@ -96,6 +96,33 @@ cp .env.example .env
 # Optional: set SMTP_URL for email verification (otherwise dev console mode)
 ```
 
+### Step 2b: Configure the Z.ai SDK (REQUIRED for LLM features)
+
+The `z-ai-web-dev-sdk` reads its config from a **`.z-ai-config`** JSON file (not from `.env`). This is required for LLM-powered features (resume deep analysis, AI recommendations, skill gap analysis, career assistant).
+
+```bash
+cp .z-ai-config.example .z-ai-config
+# Edit .z-ai-config — replace placeholder values with your real Z.ai API credentials
+```
+
+The `.z-ai-config` file format:
+```json
+{
+  "baseUrl": "https://internal-api.z.ai/v1",
+  "apiKey": "YOUR_ZAI_API_KEY",
+  "chatId": "YOUR_CHAT_ID",
+  "userId": "YOUR_USER_ID",
+  "token": "YOUR_JWT_TOKEN"
+}
+```
+
+The SDK searches for this file in this order:
+1. `{project_root}/.z-ai-config` ← create it HERE
+2. `{home_directory}/.z-ai-config`
+3. `/etc/.z-ai-config`
+
+> **Without this file**: LLM features will be unavailable, but the app still works — the custom Python ML model (port 8001) handles skill extraction and role classification independently. Resume analysis will show "limited mode" with model-predicted role + skills, but without LLM-generated improvement suggestions or missing skills.
+
 ### Step 3: Set up the database
 
 **Option A — SQLite (default, zero-config):**
