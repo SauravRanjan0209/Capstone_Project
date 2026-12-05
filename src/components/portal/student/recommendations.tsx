@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import {
   Sparkles, Loader2, Building2, MapPin, Briefcase, CheckCircle2,
   AlertTriangle, ArrowRight, DollarSign, Wand2, Bookmark, Lightbulb,
-  GraduationCap, ChevronDown, BookOpen, Clock,
+  GraduationCap, ChevronDown, BookOpen, Clock, Info,
 } from 'lucide-react'
 
 interface Opportunity {
@@ -253,19 +253,56 @@ export function RecommendationsView() {
         </Button>
       </div>
 
-      {/* AI banner */}
+      {/* AI banner with how-it-works explanation */}
       <Card className="border-emerald-200/60 bg-gradient-to-br from-emerald-50/50 via-white to-violet-50/40">
-        <CardContent className="p-4 flex items-start gap-3">
-          <div className="rounded-md bg-emerald-100 text-emerald-700 p-2 shrink-0">
-            <Sparkles className="h-5 w-5" />
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="rounded-md bg-emerald-100 text-emerald-700 p-2 shrink-0">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">How AI recommendations work</p>
+              <p className="text-xs text-muted-foreground">
+                The system follows a 3-step process to match you with opportunities:
+              </p>
+            </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium">AI-powered matching with explainable reasoning</p>
-            <p className="text-xs text-muted-foreground">
-              Each card shows the LLM <strong>match score</strong> alongside a deterministic{' '}
-              <strong>weighted match %</strong>, the skills you already have, the skills you&apos;re
-              missing, and a learning path to close the gap. Recommendations auto-invalidate when
-              your skills change — click <strong>Generate</strong> to refresh.
+          <div className="grid sm:grid-cols-3 gap-2 pl-1">
+            <div className="rounded-md bg-white/60 border border-emerald-100 p-2.5">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="rounded-full bg-emerald-600 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center">1</span>
+                <p className="text-xs font-semibold text-emerald-800">Fetch your skills</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Reads your MySkills profile + skills extracted from your uploaded resume.
+              </p>
+            </div>
+            <div className="rounded-md bg-white/60 border border-violet-100 p-2.5">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="rounded-full bg-violet-600 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center">2</span>
+                <p className="text-xs font-semibold text-violet-800">Match against opportunities</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Compares your skills to each opportunity&apos;s required skills using a weighted algorithm + LLM reasoning.
+              </p>
+            </div>
+            <div className="rounded-md bg-white/60 border border-amber-100 p-2.5">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="rounded-full bg-amber-600 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center">3</span>
+                <p className="text-xs font-semibold text-amber-800">Rank &amp; explain</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Ranks by match score, shows matched/missing skills, and suggests a learning path for gaps.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-1.5 pt-1 border-t border-emerald-100/60">
+            <Info className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
+            <p className="text-[11px] text-muted-foreground">
+              <strong>About &quot;Apply now&quot;:</strong> This submits an application within this platform&apos;s
+              internal recruitment system — it does <strong>not</strong> apply to an external real-world job.
+              The recruiter for that company will see your application in their Industry Portal.
+              Recommendations auto-invalidate when your skills change — click <strong>Generate</strong> to refresh.
             </p>
           </div>
         </CardContent>
@@ -527,6 +564,7 @@ export function RecommendationsView() {
                           size="sm"
                           onClick={() => handleApply(r)}
                           disabled={applyingId === r.id}
+                          title="Submits an in-platform application — the recruiter will see it in their Industry Portal. This does NOT apply to an external real-world job."
                         >
                           {applyingId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                           Apply now

@@ -132,8 +132,13 @@ export function SkillGapView() {
                 onChange={(e) => setTargetRole(e.target.value)}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && targetRole.trim().length >= 2) {
+                    handleAnalyze()
+                  }
+                }}
               />
-              {showSuggestions && (
+              {showSuggestions && targetRole.trim().length > 0 && (
                 <div className="absolute z-10 mt-1 w-full rounded-md border bg-background shadow-md max-h-60 overflow-y-auto">
                   {ROLE_SUGGESTIONS
                     .filter((r) => r.toLowerCase().includes(targetRole.toLowerCase()))
@@ -141,7 +146,8 @@ export function SkillGapView() {
                     .map((r) => (
                       <button
                         key={r}
-                        onClick={() => { setTargetRole(r); setShowSuggestions(false) }}
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setTargetRole(r); setShowSuggestions(false) }}
                         className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted flex items-center gap-2"
                       >
                         <Target className="h-3 w-3 text-muted-foreground" />
@@ -155,6 +161,24 @@ export function SkillGapView() {
               {analyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               Analyze Gap
             </Button>
+          </div>
+          {/* Always-visible clickable suggestion chips */}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <span className="text-xs text-muted-foreground self-center mr-1">Quick pick:</span>
+            {ROLE_SUGGESTIONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => { setTargetRole(r); }}
+                className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                  targetRole === r
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-background hover:bg-muted border-muted-foreground/30 hover:border-primary/50'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
           </div>
         </CardContent>
       </Card>

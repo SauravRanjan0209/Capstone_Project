@@ -11,11 +11,18 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useMe } from '@/lib/session'
 import { useToast } from '@/hooks/use-toast'
 import {
-  Save, GraduationCap, Building2, Mail, Phone, MapPin, Hash, Loader2, User,
+  Save, GraduationCap, Building2, Mail, Phone, MapPin, Hash, Loader2, User, Info,
 } from 'lucide-react'
+
+interface University {
+  id: string
+  name: string
+  departments: Array<{ id: string; name: string }>
+}
 
 interface ProfileForm {
   degree: string
@@ -25,6 +32,8 @@ interface ProfileForm {
   phone: string
   location: string
   enrollmentNumber: string
+  universityId: string
+  departmentId: string
 }
 
 export function ProfileView() {
@@ -40,8 +49,19 @@ export function ProfileView() {
     phone: '',
     location: '',
     enrollmentNumber: '',
+    universityId: '',
+    departmentId: '',
   })
   const [saving, setSaving] = useState(false)
+  const [universities, setUniversities] = useState<University[]>([])
+
+  // Load universities list
+  useEffect(() => {
+    fetch('/api/universities', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setUniversities(d.universities || []))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (student) {
@@ -53,6 +73,8 @@ export function ProfileView() {
         phone: student.phone ?? '',
         location: student.location ?? '',
         enrollmentNumber: student.enrollmentNumber ?? '',
+        universityId: student.universityId ?? '',
+        departmentId: student.departmentId ?? '',
       })
     }
   }, [student])
@@ -80,6 +102,10 @@ export function ProfileView() {
 
   const set = (k: keyof ProfileForm, v: string) => setForm((p) => ({ ...p, [k]: v }))
 
+  // Get departments for the selected university
+  const selectedUni = universities.find((u) => u.id === form.universityId)
+  const departments = selectedUni?.departments || []
+
   const handleSave = async () => {
     setSaving(true)
     try {
@@ -91,6 +117,8 @@ export function ProfileView() {
         phone: form.phone.trim() || null,
         location: form.location.trim() || null,
         enrollmentNumber: form.enrollmentNumber.trim() || null,
+        universityId: form.universityId || null,
+        departmentId: form.departmentId || null,
       }
       const res = await fetch(`/api/students/${student.id}`, {
         method: 'PATCH',
@@ -124,6 +152,18 @@ export function ProfileView() {
         </p>
       </div>
 
+      {/* University/department change notice */}
+      <Card className="border-amber-200/60 bg-amber-50/40">
+        <CardContent className="p-3 flex items-start gap-2">
+          <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-800">
+            Your university was auto-assigned to <strong>{student.university?.name}</strong> during
+            registration. You can change it below to match your actual institution. Select your
+            university and department from the dropdowns, then click Save.
+          </p>
+        </CardContent>
+      </Card>
+
       <div className="grid lg:grid-cols-3 gap-4">
         {/* Editable fields */}
         <Card className="lg:col-span-2">
@@ -134,6 +174,53 @@ export function ProfileView() {
             <CardDescription>Editable fields. Click save when done.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* University selector */}
+            <div className="space-y-1.5">
+              <Label htmlFor="university">University</Label>
+              <Select
+                value={form.universityId}
+                onValueChange={(v) => {
+                  set('universityId', v)
+                  // Reset department when university changes
+                  set('departmentId', '')
+                }}
+              >
+                <SelectTrigger id="university">
+                  <SelectValue placeholder="Select your university" />
+                </SelectTrigger>
+                <SelectContent>
+                  {universities.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Department selector */}
+            <div className="space-y-1.5">
+              <Label htmlFor="department">Department</Label>
+              <Select
+                value={form.departmentId}
+                onValueChange={(v) => set('departmentId', v)}
+                disabled={departments.length === 0}
+              >
+                <SelectTrigger id="department">
+                  <SelectValue placeholder={departments.length === 0 ? 'Select a university first' : 'Select your department'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Separator />
+
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="degree">Degree</Label>
@@ -218,7 +305,7 @@ export function ProfileView() {
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="text-base">Affiliation</CardTitle>
-            <CardDescription>Read-only institutional details.</CardDescription>
+            <CardDescription>Your institutional details.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-start gap-3">
@@ -227,7 +314,9 @@ export function ProfileView() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">University</p>
-                <p className="font-medium truncate">{student.university?.name ?? 'Not assigned'}</p>
+                <p className="font-medium truncate">
+                  {selectedUni?.name || student.university?.name || 'Not assigned'}
+                </p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -236,7 +325,9 @@ export function ProfileView() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Department</p>
-                <p className="font-medium truncate">{student.department?.name ?? 'Not assigned'}</p>
+                <p className="font-medium truncate">
+                  {departments.find((d) => d.id === form.departmentId)?.name || student.department?.name || 'Not assigned'}
+                </p>
               </div>
             </div>
             <Separator />
