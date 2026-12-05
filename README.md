@@ -11,6 +11,7 @@ An AI-powered academia–industry collaboration platform connecting universities
 - **MySkills** management with deduplication + AI recommendation invalidation
 - **Browse Opportunities** with filters (role, skills, company, location, type, experience) + bookmarking
 - **AI Recommendations** connected to actual user skills + actual opportunity skills (LLM + weighted match)
+- **Custom ML Model** for resume analysis — trained on Kaggle synthetic-resume dataset (11K resumes, 91.9% role accuracy)
 - **JWT auth + RBAC** via NextAuth.js with bcrypt password hashing
 - **Responsive UI** (mobile-first, shadcn/ui, Tailwind CSS 4)
 
@@ -22,7 +23,8 @@ An AI-powered academia–industry collaboration platform connecting universities
 | Backend | Node.js, Next.js Route Handlers (Express-style controllers/routes/middleware) |
 | Database | SQLite (dev) → MongoDB (prod) via Prisma ORM |
 | Auth | NextAuth.js v4 (JWT), bcrypt |
-| AI | z-ai-web-dev-sdk (LLM) |
+| AI (LLM) | z-ai-web-dev-sdk (deep resume analysis, recommendations, skill gap) |
+| AI (Custom ML) | Python FastAPI + scikit-learn — TF-IDF + Logistic Regression on Kaggle dataset |
 | Email | Nodemailer (SMTP or dev console) |
 | File processing | pdf-parse (PDF), mammoth (DOCX) |
 

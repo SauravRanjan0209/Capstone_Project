@@ -1,0 +1,12 @@
+{
+  "name": "resume-model-service",
+  "version": "1.0.0",
+  "description": "Custom ML model trained on Kaggle synthetic-resume dataset. FastAPI service that extracts skills and classifies role from resume text.",
+  "type": "module",
+  "scripts": {
+    "train": "python3 app/train.py",
+    "dev": "python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload",
+    "start": "python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8001"
+  },
+  "dependencies": {}
+}
