@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser } from '@/lib/api-auth'
 import { analyzeResume, invalidateRecommendations } from '@/lib/ai/modules'
 import { callResumeModel, type ResumeModelResult } from '@/lib/ai/resume-model-client'
+import { analyzeResumeBuiltin } from '@/lib/ai/builtin-analyzer'
 import { extractTextFromFile } from '@/server/services/resume-extractor'
 import { validateResumeFile, sanitizeString } from '@/server/utils'
 import { writeFile, mkdir } from 'fs/promises'
@@ -115,12 +116,10 @@ export async function POST(req: Request) {
           ],
         }
       } else {
-        // Neither LLM nor Python model available — cannot proceed
-        return NextResponse.json({
-          error: 'Resume analysis failed: neither the LLM nor the custom Python ML model is available. ' +
-            'To fix: (1) create a .z-ai-config file with your Z.ai API credentials (see .z-ai-config.example), ' +
-            'and/or (2) start the Python model service on port 8001 (cd mini-services/resume-model && python3 -m uvicorn app.main:app --port 8001).',
-        }, { status: 503 })
+        // Neither LLM nor Python model available — use built-in JS fallback analyzer
+        console.warn('[resumes/upload] Both LLM and Python model unavailable. Using built-in JS fallback analyzer.')
+        const effectiveRole = targetRole || undefined
+        analysis = analyzeResumeBuiltin(extraction.text, effectiveRole)
       }
     }
 

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { getSessionUser } from '@/lib/api-auth'
 import { analyzeResume, invalidateRecommendations } from '@/lib/ai/modules'
 import { callResumeModel, type ResumeModelResult } from '@/lib/ai/resume-model-client'
+import { analyzeResumeBuiltin } from '@/lib/ai/builtin-analyzer'
 import { sanitizeString } from '@/server/utils'
 
 // POST /api/ai/resume — paste-text resume analysis
@@ -94,11 +95,10 @@ export async function POST(req: Request) {
         llmAvailable: false,
       })
     }
-    return NextResponse.json({
-      error: 'Resume analysis failed: neither the LLM nor the custom Python ML model is available. ' +
-        'To fix: (1) create a .z-ai-config file with your Z.ai API credentials (see .z-ai-config.example), ' +
-        'and/or (2) start the Python model service on port 8001.',
-    }, { status: 503 })
+    // Neither LLM nor Python model available — use built-in JS fallback analyzer
+    console.warn('[ai/resume] Both LLM and Python model unavailable. Using built-in JS fallback analyzer.')
+    const effectiveRole = targetRole || undefined
+    analysis = analyzeResumeBuiltin(text, effectiveRole)
   }
 
   // ── 3. Merge: prefer LLM skills, but include model's skills as a supplement ──

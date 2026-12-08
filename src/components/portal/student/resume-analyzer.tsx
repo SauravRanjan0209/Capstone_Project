@@ -179,9 +179,16 @@ export function ResumeAnalyzerView() {
       }
       setResult(data.analysis || null)
       const addedCount = data.addedSkills?.length || 0
+      const isFallback = (data.analysis as { _source?: string } | null)?._source === 'builtin-fallback'
 
-      // Show a notice if the LLM was unavailable but the Python model succeeded
-      if (data.llmAvailable === false && data.modelAvailable === true) {
+      // Show appropriate notice based on which analyser was used
+      if (isFallback) {
+        toast({
+          title: 'Analysis complete (offline mode)',
+          description: 'Built-in analyser extracted your skills and computed a resume score. For deeper AI analysis (improvement suggestions, missing skills), configure .z-ai-config or start the Python model service.',
+          variant: 'default',
+        })
+      } else if (data.llmAvailable === false && data.modelAvailable === true) {
         toast({
           title: 'Analysis complete (limited mode)',
           description: 'The custom ML model extracted your skills and predicted your role. LLM deep analysis (improvement suggestions, missing skills) was unavailable — see .z-ai-config.example to enable it.',

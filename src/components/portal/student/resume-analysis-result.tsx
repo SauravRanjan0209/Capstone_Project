@@ -48,6 +48,8 @@ export interface AnalysisResult {
   missing_skills?: string[]
   resume_score?: number
   improvement_suggestions?: string[]
+  // markers
+  _source?: string  // 'builtin-fallback' when no LLM or Python model was available
 }
 
 const PROF_BADGE: Record<string, string> = {
