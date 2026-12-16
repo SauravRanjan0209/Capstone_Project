@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser } from '@/lib/api-auth'
 import { analyzeResume, invalidateRecommendations } from '@/lib/ai/modules'
+import { isLlmAvailable } from '@/lib/ai/llm'
 import { callResumeModel, type ResumeModelResult } from '@/lib/ai/resume-model-client'
 import { analyzeResumeBuiltin } from '@/lib/ai/builtin-analyzer'
 import { extractTextFromFile } from '@/server/services/resume-extractor'
@@ -87,20 +88,25 @@ export async function POST(req: Request) {
       console.warn('[resumes/upload] Python model unavailable:', modelResult.error)
     }
 
-    // ── 2. Call the LLM for deep analysis (slow, ~5-10s) ──────────────────
+    // ── 2. Call the LLM for deep analysis (if configured) ────────────────
     // Use the model's predicted_role as the target role if none was provided.
     // GRACEFUL FALLBACK: if the LLM is unavailable (e.g. .z-ai-config missing),
-    // the analysis is built from the Python ML model's output alone.
+    // the analysis is built from the Python ML model or built-in analyzer.
     const effectiveTargetRole = targetRole || modelData?.predicted_role || undefined
     let analysis = null
-    let llmAvailable = true
+    let llmAvailable = await isLlmAvailable()
     try {
+      if (!llmAvailable) {
+        throw new Error('LLM not configured')
+      }
       analysis = await analyzeResume(extraction.text, {
         targetRole: effectiveTargetRole,
         existingSkills: existingSkillNames,
       })
     } catch (llmErr) {
-      console.warn('[resumes/upload] LLM analysis failed, using Python model output only:', llmErr instanceof Error ? llmErr.message : llmErr)
+      if (llmAvailable) {
+        console.warn('[resumes/upload] LLM analysis failed, falling back:', llmErr instanceof Error ? llmErr.message : llmErr)
+      }
       llmAvailable = false
       // Build a fallback analysis from the Python model's structured output
       if (modelData) {

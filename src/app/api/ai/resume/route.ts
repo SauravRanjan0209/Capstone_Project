@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getSessionUser } from '@/lib/api-auth'
 import { analyzeResume, invalidateRecommendations } from '@/lib/ai/modules'
+import { isLlmAvailable } from '@/lib/ai/llm'
 import { callResumeModel, type ResumeModelResult } from '@/lib/ai/resume-model-client'
 import { analyzeResumeBuiltin } from '@/lib/ai/builtin-analyzer'
 import { sanitizeString } from '@/server/utils'
@@ -38,18 +39,23 @@ export async function POST(req: Request) {
     console.warn('[ai/resume] Python model unavailable:', modelResult.error)
   }
 
-  // ── 2. Call the LLM for deep analysis (slow, ~5-10s) ──────────────────
+  // ── 2. Call the LLM for deep analysis (if configured) ────────────────
   // Use the model's predicted_role as the target role if none was provided.
   const effectiveTargetRole = targetRole || modelData?.predicted_role || undefined
   let analysis
-  let llmAvailable = true
+  let llmAvailable = await isLlmAvailable()
   try {
+    if (!llmAvailable) {
+      throw new Error('LLM not configured')
+    }
     analysis = await analyzeResume(text, {
       targetRole: effectiveTargetRole,
       existingSkills: existingSkillNames,
     })
   } catch (e) {
-    console.error('[ai/resume] LLM analysis failed:', e)
+    if (llmAvailable) {
+      console.warn('[ai/resume] LLM analysis failed, falling back:', e instanceof Error ? e.message : e)
+    }
     llmAvailable = false
     // If the LLM fails but the Python model succeeded, return the model's output alone
     if (modelData) {

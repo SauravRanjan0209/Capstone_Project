@@ -1,5 +1,13 @@
-import { llmJson, llmText } from './llm'
+import { isLlmAvailable, llmJson, llmText } from './llm'
 import { db } from '@/lib/db'
+import {
+  analyzeSkillGapFallback,
+  careerAssistantFallback,
+  mapSubjectToSkillsFallback,
+  matchCandidatesFallback,
+  predictSkillDemandFallback,
+  recommendInternshipsFallback,
+} from './builtin-fallbacks'
 
 // ============================================================================
 // 1. RESUME ANALYSIS (enhanced for MERN upgrade)
@@ -149,6 +157,9 @@ export async function mapSubjectToSkills(
   syllabus: string,
   candidateSkills: string[]
 ): Promise<SkillMappingResult> {
+  if (!(await isLlmAvailable())) {
+    return mapSubjectToSkillsFallback(subjectName, syllabus, candidateSkills)
+  }
   const userPrompt = `Subject: ${subjectName}
 
 Syllabus & Outcomes:
@@ -168,9 +179,13 @@ Respond with JSON:
   "alignment_summary": "1 paragraph summary of how well the subject aligns with industry needs"
 }
 Only include matched_skills for skills that ARE genuinely covered. mapping_score reflects depth of coverage.`
-  const res = await llmJson<SkillMappingResult>(MAPPING_SYSTEM, userPrompt, { temperature: 0.2 })
-  if (!res.ok || !res.data) throw new Error(res.error || 'Skill mapping failed')
-  return res.data
+  try {
+    const res = await llmJson<SkillMappingResult>(MAPPING_SYSTEM, userPrompt, { temperature: 0.2 })
+    if (res.ok && res.data) return res.data
+  } catch (e) {
+    console.warn('[mapSubjectToSkills] LLM failed, using built-in fallback:', e instanceof Error ? e.message : e)
+  }
+  return mapSubjectToSkillsFallback(subjectName, syllabus, candidateSkills)
 }
 
 // ============================================================================
@@ -197,6 +212,9 @@ export async function analyzeSkillGap(
   studentDegree?: string,
   graduationYear?: number
 ): Promise<SkillGapResult> {
+  if (!(await isLlmAvailable())) {
+    return analyzeSkillGapFallback(studentSkills, targetRole)
+  }
   const userPrompt = `Student profile:
 - Degree: ${studentDegree || 'Not specified'}
 - Graduation year: ${graduationYear ?? 'Not specified'}
@@ -216,9 +234,13 @@ Respond with JSON:
   "estimated_weeks_to_close": number
 }
 Include only gaps for skills the student is missing or under-qualified in.`
-  const res = await llmJson<SkillGapResult>(GAP_SYSTEM, userPrompt, { temperature: 0.3 })
-  if (!res.ok || !res.data) throw new Error(res.error || 'Skill gap analysis failed')
-  return res.data
+  try {
+    const res = await llmJson<SkillGapResult>(GAP_SYSTEM, userPrompt, { temperature: 0.3 })
+    if (res.ok && res.data) return res.data
+  } catch (e) {
+    console.warn('[analyzeSkillGap] LLM failed, using built-in fallback:', e instanceof Error ? e.message : e)
+  }
+  return analyzeSkillGapFallback(studentSkills, targetRole)
 }
 
 // ============================================================================
@@ -258,13 +280,16 @@ export async function recommendInternships(
     title: string
     type: string
     description: string | null
-    requiredSkills: Array<{ name: string; importance: string }>
+    requiredSkills: Array<{ name: string; importance: string; weight?: number }>
     minimumCgpa: number | null
     location: string | null
     workMode: string | null
   }>
 ): Promise<RecommendationItem[]> {
   if (opportunities.length === 0) return []
+  if (!(await isLlmAvailable())) {
+    return recommendInternshipsFallback(student, opportunities, weightedSkillMatch)
+  }
   const userPrompt = `Student:
 ${JSON.stringify(student, null, 2)}
 
@@ -288,9 +313,13 @@ Respond with a JSON array (top matches first):
   }
 ]
 Include at most 8 opportunities. Only include opportunities with match_score >= 40.`
-  const res = await llmJson<RecommendationItem[]>(REC_SYSTEM, userPrompt, { temperature: 0.2 })
-  if (!res.ok || !res.data) throw new Error(res.error || 'Recommendation failed')
-  return res.data
+  try {
+    const res = await llmJson<RecommendationItem[]>(REC_SYSTEM, userPrompt, { temperature: 0.2 })
+    if (res.ok && Array.isArray(res.data)) return res.data
+  } catch (e) {
+    console.warn('[recommendInternships] LLM failed, using weightedSkillMatch fallback:', e instanceof Error ? e.message : e)
+  }
+  return recommendInternshipsFallback(student, opportunities, weightedSkillMatch)
 }
 
 // ============================================================================
@@ -313,7 +342,7 @@ export async function matchCandidates(
     title: string
     type: string
     description: string | null
-    requiredSkills: Array<{ name: string; importance: string }>
+    requiredSkills: Array<{ name: string; importance: string; weight?: number }>
     minimumCgpa: number | null
   },
   candidates: Array<{
@@ -325,6 +354,9 @@ export async function matchCandidates(
   }>
 ): Promise<CandidateMatchItem[]> {
   if (candidates.length === 0) return []
+  if (!(await isLlmAvailable())) {
+    return matchCandidatesFallback(opportunity, candidates, weightedSkillMatch)
+  }
   const userPrompt = `Opportunity:
 ${JSON.stringify(opportunity, null, 2)}
 
@@ -342,9 +374,13 @@ Respond with JSON array (best matches first):
   }
 ]
 Include at most 10 candidates, sorted by match_score desc.`
-  const res = await llmJson<CandidateMatchItem[]>(CANDIDATE_SYSTEM, userPrompt, { temperature: 0.2 })
-  if (!res.ok || !res.data) throw new Error(res.error || 'Candidate matching failed')
-  return res.data
+  try {
+    const res = await llmJson<CandidateMatchItem[]>(CANDIDATE_SYSTEM, userPrompt, { temperature: 0.2 })
+    if (res.ok && Array.isArray(res.data)) return res.data
+  } catch (e) {
+    console.warn('[matchCandidates] LLM failed, using built-in fallback:', e instanceof Error ? e.message : e)
+  }
+  return matchCandidatesFallback(opportunity, candidates, weightedSkillMatch)
 }
 
 // ============================================================================
@@ -368,6 +404,9 @@ export async function predictSkillDemand(
   history: Array<{ skill: string; industry: string | null; months: Array<{ month: string; count: number }> }>
 ): Promise<DemandPredictionItem[]> {
   if (history.length === 0) return []
+  if (!(await isLlmAvailable())) {
+    return predictSkillDemandFallback(history)
+  }
   const userPrompt = `Historical demand data:
 ${JSON.stringify(history, null, 2)}
 
@@ -382,9 +421,13 @@ Respond with JSON array:
   }
 ]
 One entry per skill in the input. predicted_demand should be a plausible next-month value consistent with the trend.`
-  const res = await llmJson<DemandPredictionItem[]>(DEMAND_SYSTEM, userPrompt, { temperature: 0.3 })
-  if (!res.ok || !res.data) throw new Error(res.error || 'Demand prediction failed')
-  return res.data
+  try {
+    const res = await llmJson<DemandPredictionItem[]>(DEMAND_SYSTEM, userPrompt, { temperature: 0.3 })
+    if (res.ok && Array.isArray(res.data)) return res.data
+  } catch (e) {
+    console.warn('[predictSkillDemand] LLM failed, using built-in fallback:', e instanceof Error ? e.message : e)
+  }
+  return predictSkillDemandFallback(history)
 }
 
 // ============================================================================
@@ -400,13 +443,22 @@ export async function careerAssistantAnswer(
     targetRole?: string
   }
 ): Promise<string> {
+  if (!(await isLlmAvailable())) {
+    return careerAssistantFallback(question, studentContext)
+  }
   const sys = `You are AcademiaConnect AI, an empathetic career mentor for university students.
 Give concise, actionable, structured answers. Use markdown bullets where helpful.
 Do not invent facts about the user that weren't provided.`
   const ctx = studentContext
     ? `\n\nStudent context:\n${JSON.stringify(studentContext, null, 2)}`
     : ''
-  return llmText(sys, `Question: ${question}${ctx}`, { temperature: 0.5 })
+  try {
+    const answer = await llmText(sys, `Question: ${question}${ctx}`, { temperature: 0.5 })
+    if (answer && answer.trim().length > 0) return answer
+  } catch (e) {
+    console.warn('[careerAssistantAnswer] LLM failed, using built-in fallback:', e instanceof Error ? e.message : e)
+  }
+  return careerAssistantFallback(question, studentContext)
 }
 
 // ============================================================================

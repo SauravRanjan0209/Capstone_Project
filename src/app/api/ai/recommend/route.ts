@@ -61,7 +61,11 @@ export async function POST() {
       title: o.title,
       type: o.opportunityType,
       description: o.description,
-      requiredSkills: o.opportunitySkills.map((s) => ({ name: s.skill.skillName, importance: s.importance })),
+      requiredSkills: o.opportunitySkills.map((s) => ({
+        name: s.skill.skillName,
+        importance: s.importance,
+        weight: s.weight,
+      })),
       minimumCgpa: o.minimumCgpa,
       location: o.location,
       workMode: o.workMode,
