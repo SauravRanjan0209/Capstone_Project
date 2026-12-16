@@ -41,6 +41,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       },
     })
   } catch (e) {
+    if (resume.extractedText) {
+      return new NextResponse(resume.extractedText, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${resume.fileName}.txt"`,
+        },
+      })
+    }
     console.error('[resumes/download] error', e)
     return NextResponse.json({ error: 'File not found on disk' }, { status: 404 })
   }

@@ -57,13 +57,21 @@ export async function POST(req: Request) {
       }, { status: 422 })
     }
 
-    // Persist file to disk (secure storage — outside public/)
-    const uploadsDir = path.join(process.cwd(), 'uploads', 'resumes', user.student.id)
-    await mkdir(uploadsDir, { recursive: true })
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-    const storedName = `${Date.now()}-${safeName}`
-    const filePath = path.join(uploadsDir, storedName)
-    await writeFile(filePath, buffer)
+    // Persist file to disk in writable environments; serverless deployments fall back to DB text storage
+    let filePath: string | null = null
+    if (!process.env.VERCEL) {
+      try {
+        const uploadsDir = path.join(process.cwd(), 'uploads', 'resumes', user.student.id)
+        await mkdir(uploadsDir, { recursive: true })
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        const storedName = `${Date.now()}-${safeName}`
+        const candidatePath = path.join(uploadsDir, storedName)
+        await writeFile(candidatePath, buffer)
+        filePath = candidatePath
+      } catch (fsErr) {
+        console.warn('[resumes/upload] Disk persistence skipped:', fsErr instanceof Error ? fsErr.message : fsErr)
+      }
+    }
 
     // Fetch student's existing skills for the AI prompt
     const existingSkills = await db.studentSkill.findMany({
